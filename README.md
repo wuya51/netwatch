@@ -2,7 +2,7 @@
 
 <p align="center">
   <strong>原生 GUI + TUI：实时连接、接口、抓包、拓扑、时间线与出站监控。</strong><br>
-  当前版本：1.1.1 · 作者：wuya51 · 基于 <a href="https://github.com/matthart1983/netwatch">matthart1983/netwatch</a> 二次开发
+  当前版本：1.1.2 · 作者：wuya51 · 基于 <a href="https://github.com/matthart1983/netwatch">matthart1983/netwatch</a> 二次开发
 </p>
 
 <p align="center">

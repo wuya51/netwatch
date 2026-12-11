@@ -436,7 +436,9 @@ fn run_traceroute_subprocess(
     cancel: &crate::diagnose::probe_io::Cancel,
 ) -> Result<Trace, String> {
     #[cfg(target_os = "windows")]
-    let (binary, args) = ("tracert", vec!["-d", "-w", "1000", "-h", "30", target]);
+    // 不加 -d：让 Windows 解析跃点主机名，GUI/跃点明细才能显示主机而不只是 IP。
+    // 解析器同时兼容“名称 [IP]”和纯 IP 两种输出。
+    let (binary, args) = ("tracert", vec!["-w", "1000", "-h", "30", target]);
     #[cfg(not(target_os = "windows"))]
     let (binary, args) = (
         "traceroute",
@@ -515,7 +517,7 @@ fn spawn_error(binary: &str, err: std::io::Error) -> String {
     }
 }
 
-/// Parse `traceroute -n` or `tracert -d` output into hops.
+/// Parse `traceroute -n` or `tracert` output (with or without `-d`) into hops.
 ///
 /// The two print the same facts in a different order. traceroute puts the
 /// address first and an RTT per probe after it (" 1  192.0.2.1  1.234 ms  *

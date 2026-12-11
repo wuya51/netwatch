@@ -832,7 +832,13 @@ fn capture_loop(tx: Sender<Snapshot>, rx: Receiver<GuiCommand>) {
                         };
                         hops.push(HopRow {
                             hop: h.hop_number.to_string(),
-                            host: h.host.clone().unwrap_or_else(|| "—".into()),
+                            // tracert 对私有地址常没有 PTR；有 IP 就用 IP 兜底，不留空。
+                            host: h
+                                .host
+                                .clone()
+                                .filter(|s| !s.trim().is_empty())
+                                .or_else(|| h.ip.clone())
+                                .unwrap_or_else(|| "—".into()),
                             ip: h.ip.clone().unwrap_or_else(|| "—".into()),
                             rtt,
                             loss,
@@ -2629,6 +2635,15 @@ impl NetwatchGui {
         // ── 横向链路：本机 → 网关 → ISP → 互联网，四节点等宽、整宽居中 ──
         let mut want_trace = false;
         let mut want_clear = false;
+        // 链路标注必须短到能放进 44px 的连线里；无 RTT 时给明确含义而不是“—”。
+        let isp_link_label = if net.trace_status == "追踪中" {
+            "追踪中".to_string()
+        } else if net.isp_rtt != "—" && !net.isp_rtt.is_empty() {
+            net.isp_rtt.clone()
+        } else {
+            "第二跳".to_string()
+        };
+        let peer_link_label = format!("{} 点", peers.len());
         egui::Frame::new()
             .fill(t.surface)
             .stroke(egui::Stroke::new(1.0_f32, t.border))
@@ -2659,12 +2674,14 @@ impl NetwatchGui {
                         ],
                         node_w,
                     );
-                    topo_link(ui, t, if have_trace { net.isp_rtt.as_str() } else { "" }, gap);
+                    topo_link(ui, t, &isp_link_label, gap);
                     // ISP 第二跳
                     let isp_addr = if have_trace && net.isp_ip != "—" {
                         net.isp_ip.clone()
                     } else if net.trace_status == "追踪中" {
                         "追踪中…".into()
+                    } else if net.trace_status == "已完成" {
+                        "第二跳无响应".into()
                     } else {
                         "未追踪".into()
                     };
@@ -2677,7 +2694,7 @@ impl NetwatchGui {
                         ],
                         node_w,
                     );
-                    topo_link(ui, t, &format!("{} 端点", peers.len()), gap);
+                    topo_link(ui, t, &peer_link_label, gap);
                     // 互联网
                     topo_node(
                         ui, t, "互联网", "internet / remote",
