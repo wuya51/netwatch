@@ -155,7 +155,7 @@ impl Reading {
     /// `value` against it.
     ///
     /// Returns the learning state rather than a verdict when the store has not
-    /// seen enough samples — "still learning" is an honest thing for a hero
+    /// seen enough samples — "仍在学习中" is an honest thing for a hero
     /// tile to say, and inventing `nominal` from four samples is not.
     fn baselined(app: &App, subject: &str, metric: &str, value: Option<f64>) -> Self {
         let t = &app.theme;
@@ -441,7 +441,7 @@ fn session_retrans(app: &App) -> (f64, Option<(String, f64)>) {
 /// A tile alarms on a threshold; Diagnose opens an issue only once a
 /// condition has been confirmed across samples and its rule has the evidence
 /// it needs. The two disagreeing is normal and often correct — but a red
-/// border beside a status line reading "no issues" is a contradiction on
+/// border beside a status line reading "无问题" is a contradiction on
 /// screen, so the tile says which of the two it is. An Observation, such as a
 /// route change that added 20 ms or less, does not count: the status line
 /// does not count it either.
@@ -561,7 +561,7 @@ fn render_kpi_tile(
         } else if alarmed && !issue_behind(app, rules) {
             f.render_widget(
                 Paragraph::new(Line::from(Span::styled(
-                    "no issue raised",
+                    "未提出问题",
                     Style::default().fg(t.text_muted),
                 ))),
                 row(2),
@@ -695,7 +695,7 @@ fn interfaces_height_for(up: u16, available: u16) -> u16 {
 ///
 /// The one exception is a very lopsided link. At 16 MB/s down and 61 KB/s up
 /// the entire tx half falls below a single row, so half the panel renders
-/// empty and "almost idle" cannot be told from "nothing at all". Past
+/// empty and "接近空闲" cannot be told from "nothing at all". Past
 /// [`SPLIT_SCALE_RATIO`] the halves take their own maxima, and the axis
 /// labels — which then differ — are what says so.
 /// Whether the two halves of the throughput mirror need their own scales.
@@ -1457,7 +1457,7 @@ fn render_timeline(f: &mut Frame, app: &App, area: Rect) {
     // same rule the throughput chart above follows. It used to be a fixed ten
     // minutes squeezed onto ~134 columns, which is 4.5 seconds a column: the
     // strip sat still for four ticks and then lurched, and because the bucket
-    // edges were anchored to "now" every sample crossed a column boundary on
+    // edges were anchored to "当前" every sample crossed a column boundary on
     // its own tick, so the shape crawled and shimmered rather than scrolling.
     // One sample per slot, one slot per tick, everything moves together.
     let plot_w = area.width.saturating_sub(2).saturating_sub(GUTTER);
@@ -1648,7 +1648,7 @@ fn render_interfaces(f: &mut Frame, app: &App, area: Rect) {
     let interfaces = app.traffic.interfaces();
     let actives = active_ifaces(&interfaces, &app.interface_info);
 
-    // "Live" is a few seconds of history, not this tick's rate: `rx_rate` is
+    // "实时" is a few seconds of history, not this tick's rate: `rx_rate` is
     // genuinely zero on most ticks even on a busy link, and counting it
     // directly made the live/idle tally flicker between bursts.
     let live = actives
@@ -1791,7 +1791,7 @@ fn render_interfaces(f: &mut Frame, app: &App, area: Rect) {
             inner.x + 1,
             y,
             vec![Span::styled(
-                "no interfaces up",
+                "无可用接口",
                 Style::default().fg(t.text_muted),
             )],
         );
@@ -1826,9 +1826,9 @@ fn render_interfaces(f: &mut Frame, app: &App, area: Rect) {
 fn render_footer(f: &mut Frame, app: &App, area: Rect) {
     let hints = vec![
         // `↵ drill` lived here for a release with nothing bound behind it.
-        widgets::hint("space", "fold"),
-        widgets::hint("z", "fold all"),
-        widgets::hint("9", "diagnose"),
+        widgets::hint("space", "折叠"),
+        widgets::hint("z", "全部折叠"),
+        widgets::hint("9", "诊断"),
         widgets::hint(
             "t",
             if app.ui.dashboard_log_scale {
@@ -1838,7 +1838,7 @@ fn render_footer(f: &mut Frame, app: &App, area: Rect) {
             },
         ),
         widgets::hint("p", "pause"),
-        widgets::hint(",", "settings"),
+        widgets::hint(",", "设置"),
     ];
     widgets::render_footer(f, app, area, hints);
 }
@@ -2475,7 +2475,7 @@ mod tests {
     #[test]
     fn a_lopsided_link_gets_a_scale_per_direction() {
         // 16 MB/s down, 61 KB/s up: on one scale the whole tx half is under a
-        // single row, so it renders empty and "almost idle" cannot be told
+        // single row, so it renders empty and "接近空闲" cannot be told
         // from "nothing at all".
         assert!(split_scale(16_000_000, 61_000));
         assert!(split_scale(61_000, 16_000_000), "either direction");
@@ -2569,8 +2569,8 @@ mod tests {
     }
 
     /// An Info route change used to count as an issue behind an alarmed
-    /// latency tile, which then dropped "no issue raised" while the status
-    /// line beside it said "no issues".
+    /// latency tile, which then dropped "未提出问题" while the status
+    /// line beside it said "无问题".
     #[test]
     fn an_observation_is_not_an_issue_behind_a_tile() {
         use crate::diagnose::baseline::{BaselineStore, NetworkFingerprint};

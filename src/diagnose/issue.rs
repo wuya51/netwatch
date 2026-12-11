@@ -295,7 +295,7 @@ impl Availability {
         match self {
             Self::Available => "ready",
             Self::Learning => "learning",
-            Self::NotMeasured => "not measured",
+            Self::NotMeasured => "未测量",
             Self::Unsupported => "unsupported",
             Self::Stale => "stale",
             Self::NotConfigured => "not configured",
@@ -304,7 +304,7 @@ impl Availability {
             Self::AwaitingTest => "awaiting test",
             Self::PermissionDenied => "permission denied",
             Self::CollectorFailed => "collector failed",
-            Self::NotImplemented => "not implemented",
+            Self::NotImplemented => "未实现",
             Self::Unknown => "unknown",
         }
     }
@@ -1290,21 +1290,21 @@ mod tests {
     fn a_check_recorded_before_why_not_still_loads() {
         let load = |s: &str| serde_json::from_str::<CheckResult>(s).unwrap();
         let old =
-            load(r#"{"id":"a","name":"a","passed":null,"detail":"no icmp probe","weight":1.0}"#);
+            load(r#"{"id":"a","name":"a","passed":null,"详情":"no icmp probe","weight":1.0}"#);
         assert_eq!(old.state(), CheckState::NotRun);
         assert_eq!(old.detail, "no icmp probe");
         // The reason was free text then; the word for it is Unknown, so
         // every check that did not run still says why.
         assert_eq!(old.why_not, Some(Availability::Unknown));
-        let ran = load(r#"{"name":"a","passed":false,"detail":""}"#);
+        let ran = load(r#"{"name":"a","passed":false,"详情":""}"#);
         assert_eq!(ran.state(), CheckState::Failed);
         assert_eq!(ran.why_not, None);
         assert_eq!(ran.weight, 1.0);
         // A record that carries `state` alone, as schema 2 writes it, loads too.
-        let new = load(r#"{"id":"a","name":"a","state":"passed","detail":""}"#);
+        let new = load(r#"{"id":"a","name":"a","state":"passed","详情":""}"#);
         assert_eq!(new.passed, Some(true));
         let new = load(
-            r#"{"id":"a","name":"a","state":"not_run","why_not":"awaiting_test","detail":""}"#,
+            r#"{"id":"a","name":"a","state":"not_run","why_not":"awaiting_test","详情":""}"#,
         );
         assert_eq!(new.passed, None);
         assert_eq!(new.why_not, Some(Availability::AwaitingTest));

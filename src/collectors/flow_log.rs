@@ -2064,7 +2064,7 @@ mod tests {
     fn modes_parse_by_name() {
         assert_eq!(FlowLogMode::by_name("both"), Some(FlowLogMode::Both));
         assert_eq!(FlowLogMode::by_name("off"), Some(FlowLogMode::Off));
-        assert_eq!(FlowLogMode::by_name("Both"), None);
+        assert_eq!(FlowLogMode::by_name("两者"), None);
         assert!(FlowLogMode::File.file() && !FlowLogMode::File.stdout());
         assert!(FlowLogMode::Both.file() && FlowLogMode::Both.stdout());
     }

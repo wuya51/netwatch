@@ -426,7 +426,7 @@ impl IncidentRecorder {
             }
         }
         if cancel.load(Ordering::Relaxed) {
-            return Err("Export cancelled".into());
+            return Err("导出已取消".into());
         }
 
         let manifest = IncidentManifest {
@@ -478,7 +478,7 @@ impl IncidentRecorder {
             .map_err(|e| format!("Failed to write summary.md: {e}"))?;
 
         if cancel.load(Ordering::Relaxed) {
-            return Err("Export cancelled".into());
+            return Err("导出已取消".into());
         }
         std::fs::rename(&dir, &final_dir).map_err(|e| {
             format!(

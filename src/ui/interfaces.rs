@@ -9,11 +9,11 @@ use ratatui::{prelude::*, widgets::Paragraph};
 pub const COLUMNS: &[SortColumn] = &[
     SortColumn { name: "Iface" },
     SortColumn { name: "IP" },
-    SortColumn { name: "Role" },
+    SortColumn { name: "角色" },
     SortColumn { name: "RX/s" },
     SortColumn { name: "TX/s" },
-    SortColumn { name: "RX Total" },
-    SortColumn { name: "TX Total" },
+    SortColumn { name: "接收总量" },
+    SortColumn { name: "发送总量" },
 ];
 
 pub const DEFAULT_SORT: TabSortState = TabSortState {
@@ -35,20 +35,20 @@ pub fn sort_interfaces(
         let info_a = interface_info.iter().find(|i| i.name == a.name);
         let info_b = interface_info.iter().find(|i| i.name == b.name);
         let ord = match col_name {
-            "Interface" | "Name" | "Iface" => cmp_case_insensitive(&a.name, &b.name),
-            "IP Address" | "IPv4" | "IP" => {
+            "接口" | "名称" | "Iface" => cmp_case_insensitive(&a.name, &b.name),
+            "IP 地址" | "IPv4" | "IP" => {
                 let ip_a = info_a.and_then(|i| i.ipv4.as_deref()).unwrap_or("");
                 let ip_b = info_b.and_then(|i| i.ipv4.as_deref()).unwrap_or("");
                 cmp_ip(ip_a, ip_b)
             }
-            "Role" => cmp_case_insensitive(
+            "角色" => cmp_case_insensitive(
                 role_for_iface(&a.name, interface_info),
                 role_for_iface(&b.name, interface_info),
             ),
-            "RX/s" | "Rx Rate" | "RX B/s" => cmp_f64(a.rx_rate, b.rx_rate),
-            "TX/s" | "Tx Rate" | "TX B/s" => cmp_f64(a.tx_rate, b.tx_rate),
-            "RX Total" | "Rx Total" => a.rx_bytes_total.cmp(&b.rx_bytes_total),
-            "TX Total" | "Tx Total" => a.tx_bytes_total.cmp(&b.tx_bytes_total),
+            "RX/s" | "接收速率" | "RX B/s" => cmp_f64(a.rx_rate, b.rx_rate),
+            "TX/s" | "发送速率" | "TX B/s" => cmp_f64(a.tx_rate, b.tx_rate),
+            "接收总量" | "RX Total" => a.rx_bytes_total.cmp(&b.rx_bytes_total),
+            "发送总量" | "TX Total" => a.tx_bytes_total.cmp(&b.tx_bytes_total),
             _ => std::cmp::Ordering::Equal,
         };
         apply_direction(ord, ascending)

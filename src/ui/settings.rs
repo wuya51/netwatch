@@ -20,8 +20,8 @@ pub const TAB_NAMES: &[&str] = &[
     "topology",
     "timeline",
     "processes",
-    "diagnose",
-    "egress",
+    "诊断",
+    "出站",
 ];
 
 /// Named cursor positions for each settings row.
@@ -66,7 +66,7 @@ struct Setting {
     apply: fn(&mut NetwatchConfig, &str) -> Result<(), String>,
     /// Cycles through a small enum on `←` / `→` rather than being edited as
     /// free text. Rendered with `◀ value ▶` chevrons, and the footer hint
-    /// reads "Cycle" instead of "Edit".
+    /// reads "Cycle" instead of "编辑".
     cycles: bool,
 }
 
@@ -102,7 +102,7 @@ const ROWS: &[Setting] = &[
     },
     Setting {
         at: cursor::VIEW,
-        label: "view",
+        label: "视图",
         raw: |c| c.view.clone(),
         show: None,
         apply: |c, v| {
@@ -118,7 +118,7 @@ const ROWS: &[Setting] = &[
     },
     Setting {
         at: cursor::DEFAULT_TAB,
-        label: "default tab",
+        label: "默认标签",
         raw: |c| c.default_tab.clone(),
         show: None,
         apply: |c, v| {
@@ -133,11 +133,11 @@ const ROWS: &[Setting] = &[
     },
     Setting {
         at: cursor::REFRESH_RATE,
-        label: "refresh rate (ms)",
+        label: "刷新率（毫秒）",
         raw: |c| c.refresh_rate_ms.to_string(),
         show: None,
         apply: |c, v| {
-            let ms: u64 = v.parse().map_err(|_| "Must be a number")?;
+            let ms: u64 = v.parse().map_err(|_| "必须是数字")?;
             if !(100..=5000).contains(&ms) {
                 return Err("Must be 100–5000".into());
             }
@@ -148,7 +148,7 @@ const ROWS: &[Setting] = &[
     },
     Setting {
         at: cursor::CAPTURE_INTERFACE,
-        label: "capture interface",
+        label: "抓包接口",
         raw: |c| c.capture_interface.clone(),
         show: Some(|c| or_placeholder(&c.capture_interface, "(auto)")),
         apply: |c, v| {
@@ -196,7 +196,7 @@ const ROWS: &[Setting] = &[
     },
     Setting {
         at: cursor::BPF_FILTER,
-        label: "BPF filter",
+        label: "BPF 过滤器",
         raw: |c| c.bpf_filter.clone(),
         show: Some(|c| or_placeholder(&c.bpf_filter, "(none)")),
         apply: |c, v| {
@@ -207,7 +207,7 @@ const ROWS: &[Setting] = &[
     },
     Setting {
         at: cursor::GEOIP_DB,
-        label: "GeoIP DB path",
+        label: "GeoIP 数据库路径",
         raw: |c| c.geoip_db.clone(),
         // `draw` shows what the session opened, through `geoip_row`.
         show: None,
@@ -219,7 +219,7 @@ const ROWS: &[Setting] = &[
     },
     Setting {
         at: cursor::GEOIP_ASN_DB,
-        label: "GeoIP ASN DB path",
+        label: "GeoIP ASN 数据库路径",
         raw: |c| c.geoip_asn_db.clone(),
         // `draw` shows what the session opened, through `geoip_row`.
         show: None,
@@ -235,7 +235,7 @@ const ROWS: &[Setting] = &[
         raw: |c| c.alerts.bandwidth_threshold.to_string(),
         show: Some(|c| format_bandwidth(c.alerts.bandwidth_threshold)),
         apply: |c, v| {
-            c.alerts.bandwidth_threshold = v.parse().map_err(|_| "Must be a number (bytes/sec)")?;
+            c.alerts.bandwidth_threshold = v.parse().map_err(|_| "必须是数字（字节/秒）")?;
             Ok(())
         },
         cycles: false,
@@ -246,14 +246,14 @@ const ROWS: &[Setting] = &[
         raw: |c| c.alerts.port_scan_threshold.to_string(),
         show: None,
         apply: |c, v| {
-            c.alerts.port_scan_threshold = v.parse().map_err(|_| "Must be a number")?;
+            c.alerts.port_scan_threshold = v.parse().map_err(|_| "必须是数字")?;
             Ok(())
         },
         cycles: false,
     },
     Setting {
         at: cursor::AI_INSIGHTS,
-        label: "AI insights",
+        label: "AI 洞察",
         raw: |c| on_off(c.insights_enabled),
         show: None,
         apply: |c, v| {
@@ -264,12 +264,12 @@ const ROWS: &[Setting] = &[
     },
     Setting {
         at: cursor::AI_MODEL,
-        label: "AI model",
+        label: "AI 模型",
         raw: |c| c.insights_model.clone(),
         show: None,
         apply: |c, v| {
             if v.is_empty() {
-                return Err("Model name cannot be empty".into());
+                return Err("模型名称不能为空".into());
             }
             c.insights_model = v.to_string();
             Ok(())
@@ -278,7 +278,7 @@ const ROWS: &[Setting] = &[
     },
     Setting {
         at: cursor::AI_ENDPOINT,
-        label: "AI endpoint",
+        label: "AI 端点",
         raw: |c| c.insights_endpoint.clone(),
         // Before the URL, like the GeoIP row, so a long one cannot push it
         // out of view.
@@ -756,7 +756,7 @@ pub fn render(f: &mut Frame, app: &App, area: Rect) {
     // `Enter:Edit`.
     use crate::ui::widgets::{hint, hint_spans};
     let footer_hints = if app.ui.settings_editing {
-        vec![hint("↵", "apply"), hint("esc", "cancel")]
+        vec![hint("↵", "apply"), hint("esc", "取消")]
     } else if is_cycle_through(app.ui.settings_cursor) {
         vec![
             hint("←→", "cycle"),
@@ -1099,7 +1099,7 @@ mod tests {
             // Right under the rows it belongs to.
             assert_eq!(
                 at(crate::collectors::geo::DBIP_ATTRIBUTION),
-                at("GeoIP ASN DB path").map(|row| row + 1)
+                at("GeoIP ASN 数据库路径").map(|row| row + 1)
             );
         }
     }

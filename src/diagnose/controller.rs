@@ -719,7 +719,7 @@ pub(crate) fn diagnose_summary(app: &App) -> String {
 ///
 /// Only the demo stages anything. Live, netwatch changes nothing from this
 /// screen: `↵` says so and records nothing, where it used to apply at once
-/// and record "not applied" against the step (C19a; the full handoff is
+/// and record "未应用" against the step (C19a; the full handoff is
 /// C19b).
 pub(crate) fn stage_remediation(app: &mut App) {
     let Some(id) = selected_issue_id(app) else {

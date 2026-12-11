@@ -27,3 +27,18 @@ packaging/winget/generated/
 
 # Python bytecode from the lab scripts
 __pycache__/
+
+# Windows 本地构建/翻译过程产生的临时文件
+*.log
+/npcap-sdk/
+/npcap-sdk.zip
+/src_backup_en/
+/all_strings.txt
+/strings_dump.json
+/extract_strings.py
+/translate.py
+/translate2.py
+/cleanup_win_only.py
+/shot.ps1
+/shot-topo.ps1
+/check-gui.ps1

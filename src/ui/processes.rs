@@ -8,14 +8,14 @@ use crate::ui::widgets;
 use ratatui::{prelude::*, widgets::Paragraph};
 
 pub const COLUMNS: &[SortColumn] = &[
-    SortColumn { name: "Process" },
+    SortColumn { name: "进程" },
     SortColumn { name: "PID" },
-    SortColumn { name: "Conns" },
-    SortColumn { name: "Rx Rate" },
-    SortColumn { name: "Tx Rate" },
-    SortColumn { name: "Total Rate" },
-    SortColumn { name: "Rx Total" },
-    SortColumn { name: "Tx Total" },
+    SortColumn { name: "连接" },
+    SortColumn { name: "接收速率" },
+    SortColumn { name: "发送速率" },
+    SortColumn { name: "总速率" },
+    SortColumn { name: "接收总量" },
+    SortColumn { name: "发送总量" },
     SortColumn { name: "RTT" },
     SortColumn { name: "CPU%" },
 ];
@@ -29,14 +29,14 @@ pub fn sort(procs: &mut [ProcessBandwidth], column: usize, ascending: bool) {
     let col_name = COLUMNS.get(column).map(|c| c.name).unwrap_or("");
     procs.sort_by(|a, b| {
         let ord = match col_name {
-            "Process" => cmp_case_insensitive(&a.process_name, &b.process_name),
+            "进程" => cmp_case_insensitive(&a.process_name, &b.process_name),
             "PID" => a.pid.cmp(&b.pid),
-            "Conns" => a.connection_count.cmp(&b.connection_count),
-            "Rx Rate" => cmp_f64(a.rx_rate, b.rx_rate),
-            "Tx Rate" => cmp_f64(a.tx_rate, b.tx_rate),
-            "Total Rate" => cmp_f64(a.rx_rate + a.tx_rate, b.rx_rate + b.tx_rate),
-            "Rx Total" => a.rx_bytes.cmp(&b.rx_bytes),
-            "Tx Total" => a.tx_bytes.cmp(&b.tx_bytes),
+            "连接" => a.connection_count.cmp(&b.connection_count),
+            "接收速率" => cmp_f64(a.rx_rate, b.rx_rate),
+            "发送速率" => cmp_f64(a.tx_rate, b.tx_rate),
+            "总速率" => cmp_f64(a.rx_rate + a.tx_rate, b.rx_rate + b.tx_rate),
+            "接收总量" => a.rx_bytes.cmp(&b.rx_bytes),
+            "发送总量" => a.tx_bytes.cmp(&b.tx_bytes),
             "RTT" => cmp_f64(
                 a.rtt_ms.unwrap_or(f64::INFINITY),
                 b.rtt_ms.unwrap_or(f64::INFINITY),
@@ -116,12 +116,12 @@ fn render_sort_chips(f: &mut Frame, app: &App, area: Rect) {
         .unwrap_or(DEFAULT_SORT);
 
     let chips: [(&str, &str, bool); 6] = [
-        ("rx/s", "Rx Rate", false),
-        ("tx/s", "Tx Rate", false),
-        ("conns", "Conns", false),
+        ("rx/s", "接收速率", false),
+        ("tx/s", "发送速率", false),
+        ("conns", "连接", false),
         ("rtt", "RTT", false),
         ("cpu", "CPU%", false),
-        ("name", "Process", false),
+        ("name", "进程", false),
     ];
     let active_col_name = COLUMNS.get(sort_state.column).map(|c| c.name).unwrap_or("");
 
@@ -227,8 +227,8 @@ const COLS: [Col; 9] = [
     col("conns", 6, true, false),
     col("rx/s", 10, true, true),
     col("tx/s", 10, true, true),
-    col("rx total", 9, true, true),
-    col("tx total", 9, true, true),
+    col("接收总量", 9, true, true),
+    col("发送总量", 9, true, true),
     col("rtt", 7, true, true),
     col("cpu", 7, true, false),
 ];
@@ -530,7 +530,7 @@ fn render_drill_in(f: &mut Frame, app: &App, ranked: &[ProcessBandwidth], area: 
     let Some(proc) = selected else {
         f.render_widget(
             Paragraph::new(Line::from(Span::styled(
-                "no process selected",
+                "未选择进程",
                 Style::default().fg(t.text_muted),
             ))),
             Rect::new(inner.x, inner.y, inner.width, 1),
@@ -1038,7 +1038,7 @@ mod tests {
             let rows = draw(&app);
             assert!(rows[0].starts_with("● rx 1 KB/s    ● tx 0"), "{}", rows[0]);
             assert!(rows[5].starts_with('-'), "{}", rows[5]);
-            assert!(rows[5].trim_end().ends_with("now"), "{}", rows[5]);
+            assert!(rows[5].trim_end().ends_with("当前"), "{}", rows[5]);
             for y in [1, 3] {
                 assert!(!rows[y].contains(' '), "{style:?} row {y}: {:?}", rows[y]);
             }

@@ -759,7 +759,7 @@ impl App {
                 self.conn_tracker = Some(tracker);
             }
             Err(error) => {
-                tracing::warn!(target: "netwatch::ebpf", %error, "eBPF startup failed; falling back to socket polling");
+                tracing::warn!(target: "netwatch::ebpf", %error, "eBPF 启动失败；回退到 socket 轮询");
                 self.ebpf_init_error = Some(error.to_string());
             }
         }
@@ -1163,7 +1163,7 @@ impl App {
             self.packet_collector.stop_capture();
         }
         self.incident_capture_started = false;
-        self.ui.export_status = Some("Flight recorder disarmed".to_string());
+        self.ui.export_status = Some("飞行记录仪已停用".to_string());
         self.ui.export_status_tick = 0;
     }
 
@@ -1191,7 +1191,7 @@ impl App {
     /// with a status line saying why, when the recorder is off.
     fn incident_ready_for_export(&mut self) -> bool {
         if self.incident_recorder.is_off() {
-            self.ui.export_status = Some("Arm the flight recorder first with Shift+R".to_string());
+            self.ui.export_status = Some("请先按 Shift+R 启用飞行记录仪".to_string());
             self.ui.export_status_tick = 0;
             return false;
         }
@@ -1829,7 +1829,7 @@ where
         }
 
         // Sync the config's refresh_rate_ms into the EventHandler each
-        // iteration. Idempotent atomic store — saving "Refresh Rate (ms)"
+        // iteration. Idempotent atomic store — saving "刷新率（毫秒）"
         // in the settings popup now takes effect on the next poll cycle
         // without a restart.
         events.set_tick_rate(app.user_config.refresh_rate_ms);
@@ -1888,7 +1888,7 @@ fn finish_session(app: &mut App) {
 /// Set true the first time any thread panics. Background collector panics are
 /// otherwise masked by [`safe_lock`]'s poison recovery (the UI keeps rendering
 /// stale data); this gives the daemon a real liveness signal to attest to the
-/// backend so a stalled agent surfaces as "data degraded" instead of going
+/// backend so a stalled agent surfaces as "数据降级" instead of going
 /// silently quiet.
 static COLLECTOR_PANICKED: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
@@ -1901,7 +1901,7 @@ fn install_collector_panic_flag() {
         let prev = std::panic::take_hook();
         std::panic::set_hook(Box::new(move |info| {
             COLLECTOR_PANICKED.store(true, std::sync::atomic::Ordering::Relaxed);
-            tracing::error!(target: "netwatch::daemon", panic = %info, "a thread panicked; marking collectors degraded");
+            tracing::error!(target: "netwatch::daemon", panic = %info, "线程崩溃；已将采集器标记为降级");
             prev(info);
         }));
     });
@@ -2020,7 +2020,7 @@ pub async fn run_headless(
         remote = remote.is_some(),
         metrics = metrics.is_some(),
         flow_log = flows.is_some(),
-        "netwatch daemon started"
+        "netwatch 守护进程已启动"
     );
 
     let shutdown = shutdown_signal(false);
@@ -2073,7 +2073,7 @@ pub async fn run_headless(
     if let Some(publisher) = remote {
         publisher.shutdown(std::time::Duration::from_secs(8));
     }
-    tracing::info!(target: "netwatch::daemon", "netwatch daemon stopped");
+    tracing::info!(target: "netwatch::daemon", "netwatch 守护进程已停止");
     Ok(())
 }
 
@@ -2994,7 +2994,7 @@ fn confirms_removal(code: KeyCode) -> bool {
 
 fn handle_help_key(app: &mut App, key: crossterm::event::KeyEvent) -> bool {
     match key.code {
-        // `q` closes, like Esc: pressed on an overlay it means "close this"
+        // `q` closes, like Esc: pressed on an overlay it means "关闭"
         // far more often than "quit netwatch" (#94).
         KeyCode::Char('?') | KeyCode::Esc | KeyCode::Char('q') => {
             app.ui.show_help = false;
@@ -3444,7 +3444,7 @@ fn handle_main_key(app: &mut App, key: crossterm::event::KeyEvent) -> bool {
             if app.ui.current_tab == Tab::Diagnose && app.diagnose.pending_apply.is_some() =>
         {
             app.diagnose.pending_apply = None;
-            app.diagnose.set_status("not applied");
+            app.diagnose.set_status("未应用");
         }
         KeyCode::Enter if app.ui.current_tab == Tab::Diagnose && !app.diagnose.show_coverage => {
             stage_remediation(app);
@@ -3507,7 +3507,7 @@ fn handle_main_key(app: &mut App, key: crossterm::event::KeyEvent) -> bool {
                     app.user_config.reload_diagnose_settings(config);
                     app.diagnose.target_selected = 0;
                     app.diagnose.set_status(
-                        "Diagnose configuration reloaded; changed targets learn separate baselines",
+                        "诊断配置已重新加载；变更的目标将单独学习基线",
                     );
                 }
                 Err(e) => app
@@ -3738,7 +3738,7 @@ fn handle_main_key(app: &mut App, key: crossterm::event::KeyEvent) -> bool {
             app.ui.scroll.packet_scroll = 0;
             app.ui.scroll.packet_selected = None;
             app.caches.bookmarks.clear();
-            app.ui.export_status = Some("Capture cleared".into());
+            app.ui.export_status = Some("抓包已清除".into());
         }
         KeyCode::Char('m') if app.ui.current_tab == Tab::Packets && !app.ui.stream_view_open => {
             // Only a packet the list shows, as for `W`.
@@ -3968,9 +3968,9 @@ fn handle_main_key(app: &mut App, key: crossterm::event::KeyEvent) -> bool {
             let collapsed = app.ui.egress_collapsed.toggle_all();
             app.ui.scroll.egress_scroll = 0;
             app.ui.export_status = Some(if collapsed {
-                "Folded all processes".into()
+                "已折叠所有进程".into()
             } else {
-                "Expanded all processes".into()
+                "已展开所有进程".into()
             });
             app.ui.export_status_tick = 0;
         }
@@ -4255,7 +4255,7 @@ mod quit_key_tests {
         assert!(!app.ui.show_help, "the preview kept the key");
         assert!(!handle_key(&mut app, key(KeyCode::Char('q'))));
         assert!(app.capture_export.is_none());
-        assert_eq!(app.ui.export_status.as_deref(), Some("Export cancelled"));
+        assert_eq!(app.ui.export_status.as_deref(), Some("导出已取消"));
 
         handle_key(&mut app, key(KeyCode::Char('w')));
         let ctrl_c = crossterm::event::KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL);
@@ -4415,8 +4415,8 @@ mod quit_key_tests {
                 .flat_map(|y| (0..buf.area.width).map(move |x| (x, y)))
                 .map(|(x, y)| buf[(x, y)].symbol().to_string())
                 .collect();
-            assert!(text.contains("Quit netwatch?"), "{view:?}");
-            assert!(text.contains("any other key"), "{view:?}");
+            assert!(text.contains("退出 netwatch？"), "{view:?}");
+            assert!(text.contains("任意其他按键"), "{view:?}");
         }
     }
 
@@ -4665,15 +4665,15 @@ mod tests {
         let mut conns = vec![
             conn(Some("finder")),
             conn(Some("Apple")),
-            conn(Some("zoom")),
+            conn(Some("缩放")),
             conn(Some("Brave")),
         ];
-        sort_connections(&mut conns, col(Tab::Connections, "Process"));
+        sort_connections(&mut conns, col(Tab::Connections, "进程"));
         let order: Vec<_> = conns
             .iter()
             .map(|c| c.process_name.as_deref().unwrap())
             .collect();
-        assert_eq!(order, vec!["Apple", "Brave", "finder", "zoom"]);
+        assert_eq!(order, vec!["Apple", "Brave", "finder", "缩放"]);
     }
 
     #[test]
@@ -4683,8 +4683,8 @@ mod tests {
         // order is deterministic frame-to-frame.
         let mut a = vec![conn(Some("finder")), conn(Some("Finder"))];
         let mut b = vec![conn(Some("Finder")), conn(Some("finder"))];
-        sort_connections(&mut a, col(Tab::Connections, "Process"));
-        sort_connections(&mut b, col(Tab::Connections, "Process"));
+        sort_connections(&mut a, col(Tab::Connections, "进程"));
+        sort_connections(&mut b, col(Tab::Connections, "进程"));
         let names = |v: &[Connection]| -> Vec<String> {
             v.iter().map(|c| c.process_name.clone().unwrap()).collect()
         };
@@ -4818,7 +4818,7 @@ mod tests {
             conn_full(None, None, "0:0", "1.2.3.4:80", None, None),
             conn_full(None, None, "0:0", "10.0.0.1:80", None, None),
         ];
-        sort_connections(&mut conns, col(Tab::Connections, "Remote Address"));
+        sort_connections(&mut conns, col(Tab::Connections, "远程地址"));
         let addrs: Vec<_> = conns.iter().map(|c| c.remote_addr.as_str()).collect();
         assert_eq!(addrs, vec!["1.2.3.4:80", "10.0.0.1:80", "192.168.1.1:443"]);
     }
@@ -5004,7 +5004,7 @@ mod tests {
         for (tab, state) in &default_sort_states() {
             match tab {
                 // Egress joins these two: every one of its sort modes is
-                // "most interesting first" — biggest volume, most recent,
+                // "最值得关注的优先" — biggest volume, most recent,
                 // highest risk — so its natural order is descending and `S`
                 // flips it, exactly as on Processes and Interfaces.
                 Tab::Processes | Tab::Interfaces | Tab::Egress => assert!(
@@ -5074,8 +5074,8 @@ mod tests {
             conn_full(Some("charlie"), None, "0:0", "0:0", None, None),
         ];
         let mut desc = asc.clone();
-        crate::ui::connections::sort(&mut asc, col(Tab::Connections, "Process"), true);
-        crate::ui::connections::sort(&mut desc, col(Tab::Connections, "Process"), false);
+        crate::ui::connections::sort(&mut asc, col(Tab::Connections, "进程"), true);
+        crate::ui::connections::sort(&mut desc, col(Tab::Connections, "进程"), false);
         let asc_names: Vec<_> = asc
             .iter()
             .map(|c| c.process_name.as_deref().unwrap())
@@ -5305,7 +5305,7 @@ mod tests {
     fn sort_processes_by_name() {
         let mut procs = vec![
             ProcessBandwidth {
-                process_name: "zoom".into(),
+                process_name: "缩放".into(),
                 pid: None,
                 connection_count: 0,
                 rx_rate: 0.0,
@@ -5338,9 +5338,9 @@ mod tests {
                 cpu_percent: None,
             },
         ];
-        crate::ui::processes::sort(&mut procs, col(Tab::Processes, "Process"), true);
+        crate::ui::processes::sort(&mut procs, col(Tab::Processes, "进程"), true);
         let names: Vec<_> = procs.iter().map(|p| p.process_name.as_str()).collect();
-        assert_eq!(names, vec!["Apple", "brave", "zoom"]);
+        assert_eq!(names, vec!["Apple", "brave", "缩放"]);
     }
 
     #[test]
@@ -5369,7 +5369,7 @@ mod tests {
                 cpu_percent: None,
             },
         ];
-        crate::ui::processes::sort(&mut procs, col(Tab::Processes, "Total Rate"), false);
+        crate::ui::processes::sort(&mut procs, col(Tab::Processes, "总速率"), false);
         let names: Vec<_> = procs.iter().map(|p| p.process_name.as_str()).collect();
         assert_eq!(names, vec!["b", "a"]);
     }
@@ -5701,7 +5701,7 @@ mod render_safety_tests {
         app.ui.view_mode = ViewMode::Full;
         let row = bottom(&mut app, 60);
         assert!(
-            row.contains("(+1 more)") && row.contains("settings"),
+            row.contains("(+1 more)") && row.contains("设置"),
             "{row}"
         );
 
@@ -6021,7 +6021,7 @@ mod diagnose_action_tests {
     }
 
     /// `y` copied `Verdict::line()`, which words the same state differently
-    /// from the verdict row ("no visible issues" against "no issues
+    /// from the verdict row ("无可见问题" against "no issues
     /// found"). It now copies the row's words, with issues open and without.
     #[test]
     fn y_copies_the_words_on_screen() {
@@ -6059,7 +6059,7 @@ mod diagnose_action_tests {
         assert!(screen(&app).contains(&format!("◌ {summary}")), "{summary}");
     }
 
-    /// Live, `↵` used to apply at once and record "not applied" against the
+    /// Live, `↵` used to apply at once and record "未应用" against the
     /// step. It now says what to do instead, stages nothing and records
     /// nothing, however often it is pressed.
     #[test]

@@ -75,7 +75,7 @@ impl RuleCoverage {
             "path" => "traceroute",
             "target" => "configured target probes",
             "nat" => "two-server STUN probe",
-            "egress" => "egress profiler",
+            "出站" => "egress profiler",
             "tcp" if self.rule == "tcp.bufferbloat_local" => "manual idle-versus-loaded test",
             "tcp" => "TCP sockets in this network namespace",
             _ => "no live observation adapter",
@@ -473,7 +473,7 @@ pub fn command(args: &[String]) -> anyhow::Result<()> {
         "completeness": "bounded snapshot; missing results may still be in flight",
         "source_age_seconds": { "ipv6": age(times.ipv6), "portal": age(times.portal), "pmtu": age(times.pmtu), "kernel": age(times.kernel), "interface": age(times.interface), "sockets": age(times.sockets),
             "dns": age(times.health.dns), "gateway": age(times.health.gateway), "nat": age(times.health.nat),
-            "path": age(times.path), "targets": age(times.targets.values().copied().max()), "egress": age(times.egress) },
+            "path": age(times.path), "targets": age(times.targets.values().copied().max()), "出站": age(times.egress) },
         "active_experiments": app.diagnose.active_prober.snapshot().0,
         "experiment_progress": app.diagnose.active_prober.snapshot().2,
         "configured_targets": app.user_config.diagnose_targets.len(),
@@ -605,7 +605,7 @@ mod tests {
     fn target_resolution_failure_does_not_claim_later_stages_were_measured() {
         let target: super::super::targets::TargetObs = serde_json::from_value(serde_json::json!({
             "name":"test", "host":"missing.invalid", "port":443, "tls":true, "http":true,
-            "expect_status":null, "probed_at":"now", "resolve":{"ms":1.0,"error":{"kind":"nx_domain"}},
+            "expect_status":null, "probed_at":"当前", "resolve":{"ms":1.0,"error":{"kind":"nx_domain"}},
             "addresses":[],"lookups":[],"connect":null,"connect_v4":null,"connect_v6":null,
             "tls_stage":null,"http_stage":null,"status":null,
             "context":{"proxy_env":false,"vpn_ifaces":[],"link_domains":[],"clock_offset_secs":null}

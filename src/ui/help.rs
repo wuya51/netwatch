@@ -99,63 +99,63 @@ fn key_line(theme: &Theme, key: &str, desc: &str) -> Line<'static> {
 fn build_dense_help_lines(theme: &Theme) -> Vec<Line<'static>> {
     let mut lines = Vec::new();
 
-    lines.push(section_header(theme, "NETWATCH DENSE"));
-    lines.push(key_line(theme, "q / Ctrl+C", "Quit"));
-    lines.push(key_line(theme, "V", "Cycle view: full → lite → dense"));
+    lines.push(section_header(theme, "NETWATCH 密集视图"));
+    lines.push(key_line(theme, "q / Ctrl+C", "退出"));
+    lines.push(key_line(theme, "V", "切换视图：完整 → 精简 → 密集"));
     lines.push(key_line(
         theme,
         "1-4",
-        "Zoom that box to the whole screen; again to restore",
+        "将该面板放大到全屏；再按一次恢复",
     ));
     lines.push(key_line(
         theme,
         "Esc",
-        "Restore the grid, then back to the full view",
+        "恢复网格，再返回完整视图",
     ));
-    lines.push(key_line(theme, "p", "Pause/resume"));
-    lines.push(key_line(theme, ",", "Settings"));
-    lines.push(key_line(theme, "?", "Toggle this overlay"));
+    lines.push(key_line(theme, "p", "暂停/继续"));
+    lines.push(key_line(theme, ",", "设置"));
+    lines.push(key_line(theme, "?", "显示/隐藏此浮层"));
     lines.push(Line::from(""));
 
-    lines.push(section_header(theme, "NAVIGATION"));
-    lines.push(key_line(theme, "↑ / k", "Select the previous connection"));
-    lines.push(key_line(theme, "↓ / j", "Select the next connection"));
-    lines.push(key_line(theme, "Home / End", "First / last connection"));
+    lines.push(section_header(theme, "导航"));
+    lines.push(key_line(theme, "↑ / k", "选择上一条连接"));
+    lines.push(key_line(theme, "↓ / j", "选择下一条连接"));
+    lines.push(key_line(theme, "Home / End", "第一条/最后一条连接"));
     lines.push(key_line(
         theme,
         "space / Enter",
-        "Fold/expand the process under the cursor",
+        "折叠/展开光标下的进程",
     ));
-    lines.push(key_line(theme, "z", "Fold/expand every process"));
+    lines.push(key_line(theme, "z", "折叠/展开所有进程"));
     lines.push(Line::from(""));
 
-    lines.push(section_header(theme, "READING THE SCREEN"));
+    lines.push(section_header(theme, "界面说明"));
     lines.push(key_line(
         theme,
         "graph",
-        "Download grows up, upload grows down",
+        "下载向上增长，上传向下增长",
     ));
     lines.push(key_line(
         theme,
         "colour",
-        "Height in the graph, not the series",
+        "图中高度表示数值大小，不代表数据系列",
     ));
     lines.push(key_line(
         theme,
         "meters",
-        "Red zone is fixed, so you see it coming",
+        "红区是固定阈值，可提前预警",
     ));
     lines.push(key_line(
         theme,
         crate::ui::widgets::NO_VALUE,
-        "Not measured: not the same as zero",
+        "未测量：不等于零",
     ));
     lines.push(Line::from(""));
 
-    lines.push(section_header(theme, "NOTES"));
-    lines.push(key_line(theme, "RTT", "From captured TCP handshakes only"));
-    lines.push(key_line(theme, "cwnd", "Kernel TCP state; Linux + macOS"));
-    lines.push(key_line(theme, "size", "Needs 130×44, then grows to fit"));
+    lines.push(section_header(theme, "说明"));
+    lines.push(key_line(theme, "RTT", "仅来自捕获到的 TCP 握手"));
+    lines.push(key_line(theme, "cwnd", "内核 TCP 状态；Linux + macOS"));
+    lines.push(key_line(theme, "size", "需要 130×44，随后自适应放大"));
 
     lines
 }
@@ -163,30 +163,30 @@ fn build_dense_help_lines(theme: &Theme) -> Vec<Line<'static>> {
 fn build_lite_help_lines(theme: &Theme) -> Vec<Line<'static>> {
     let mut lines = Vec::new();
 
-    lines.push(section_header(theme, "NETWATCH LITE"));
-    lines.push(key_line(theme, "q / Ctrl+C", "Quit"));
-    lines.push(key_line(theme, "p", "Pause/resume"));
-    lines.push(key_line(theme, "/", "Filter by process or host"));
-    lines.push(key_line(theme, "↵", "Expand/collapse the selected talker"));
-    lines.push(key_line(theme, "L", "Switch to the full view"));
-    lines.push(key_line(theme, "V", "Cycle view: full → lite → dense"));
-    lines.push(key_line(theme, "?", "Toggle this overlay"));
+    lines.push(section_header(theme, "NETWATCH 精简视图"));
+    lines.push(key_line(theme, "q / Ctrl+C", "退出"));
+    lines.push(key_line(theme, "p", "暂停/继续"));
+    lines.push(key_line(theme, "/", "按进程或主机过滤"));
+    lines.push(key_line(theme, "↵", "展开/折叠选中的通信方"));
+    lines.push(key_line(theme, "L", "切换到完整视图"));
+    lines.push(key_line(theme, "V", "切换视图：完整 → 精简 → 密集"));
+    lines.push(key_line(theme, "?", "显示/隐藏此浮层"));
     lines.push(Line::from(""));
 
-    lines.push(section_header(theme, "NAVIGATION"));
-    lines.push(key_line(theme, "↑ / k", "Move selection up"));
-    lines.push(key_line(theme, "↓ / j", "Move selection down"));
+    lines.push(section_header(theme, "导航"));
+    lines.push(key_line(theme, "↑ / k", "向上移动选择"));
+    lines.push(key_line(theme, "↓ / j", "向下移动选择"));
     lines.push(key_line(
         theme,
         "Esc",
-        "Close detail, then clear the filter",
+        "先关闭详情，再清除过滤器",
     ));
     lines.push(Line::from(""));
 
-    lines.push(section_header(theme, "NOTES"));
+    lines.push(section_header(theme, "说明"));
     // The overlay is ~64 columns wide; keep these inside it.
-    lines.push(key_line(theme, "RTT", "From captured TCP handshakes only"));
-    lines.push(key_line(theme, "HOST", "SNI when captured, else remote IP"));
+    lines.push(key_line(theme, "RTT", "仅来自捕获到的 TCP 握手"));
+    lines.push(key_line(theme, "HOST", "捕获到则用 SNI，否则用远程 IP"));
 
     lines
 }
@@ -215,20 +215,20 @@ struct Section {
 /// The full view's help, in display order.
 const FULL_HELP: &[Section] = &[
     Section {
-        title: "GLOBAL KEYS",
+        title: "全局按键",
         scope: Scope::Global,
         keys: &[
-            ("q / Ctrl+C", "Quit"),
+            ("q / Ctrl+C", "退出"),
             (":", "Command palette: find and run any action by name"),
             ("Esc", "Back to the tab ↵ drilled in from"),
             (
                 "1-9, 0",
-                "Switch tab (Dash/Conn/Iface/Pkt/Stats/Topo/Time/Proc/Diagnose/Egress)",
+                "切换标签（仪表盘/连接/接口/数据包/统计/拓扑/时间线/进程/诊断/出站）",
             ),
-            ("↑↓ / j/k", "Move the cursor or scroll"),
-            ("PgUp/PgDn", "Scroll lists by a page"),
-            ("p", "Pause/resume data collection"),
-            ("r", "Force refresh all data"),
+            ("↑↓ / j/k", "移动光标或滚动"),
+            ("PgUp/PgDn", "按页滚动列表"),
+            ("p", "暂停/继续数据采集"),
+            ("r", "立即刷新所有数据"),
             (
                 "s / S",
                 "Sort picker on tabs with a table · S reverses the order",
@@ -237,12 +237,12 @@ const FULL_HELP: &[Section] = &[
                 "V / v",
                 "Cycle view: full → lite → dense (dense needs 130×44)",
             ),
-            ("L (shift)", "Switch to the Lite view"),
-            ("R (shift)", "Arm/disarm flight recorder"),
-            ("F (shift)", "Freeze the current incident window"),
-            ("E (shift)", "Preview and export the frozen incident bundle"),
-            ("?", "Toggle this help overlay"),
-            ("g", "Toggle GeoIP location display"),
+            ("L (shift)", "切换到精简视图"),
+            ("R (shift)", "启用/停用飞行记录仪"),
+            ("F (shift)", "冻结当前事件窗口"),
+            ("E (shift)", "预览并导出冻结的事件包"),
+            ("?", "显示/隐藏帮助浮层"),
+            ("g", "切换 GeoIP 位置显示"),
             (
                 "P (shift)",
                 "Promote observed egress baseline → egress-policy.toml (warn on drift)",
@@ -250,155 +250,155 @@ const FULL_HELP: &[Section] = &[
             (",", "Open settings menu (←→ / h/l to cycle theme)"),
             (
                 "M (shift)",
-                "Memory overlay: sizes of the bounded collections",
+                "内存浮层：各有限集合的大小",
             ),
         ],
     },
     Section {
-        title: "SORT PICKER (any table tab)",
+        title: "排序选择器（任意表格标签）",
         scope: Scope::Reference,
         keys: &[
-            ("↑↓ / j/k", "Move selection"),
-            ("Enter", "Apply selected sort column"),
-            ("S (shift)", "Toggle ascending/descending"),
+            ("↑↓ / j/k", "移动选择"),
+            ("Enter", "应用选中的排序列"),
+            ("S (shift)", "切换升序/降序"),
             ("/", "Filter columns by name"),
-            ("Esc / s / q", "Close picker"),
+            ("Esc / s / q", "关闭选择器"),
         ],
     },
     Section {
-        title: "DASHBOARD (Tab 1)",
+        title: "仪表盘（标签 1）",
         scope: Scope::Tab(Tab::Dashboard),
         keys: &[
             (
                 "↑↓ / j/k",
                 "Move the cursor in the connections panel (↑ off the top hides it)",
             ),
-            ("space / Enter", "Fold/expand the process under the cursor"),
-            ("z", "Fold/expand every process"),
+            ("space / Enter", "折叠/展开光标下的进程"),
+            ("z", "折叠/展开所有进程"),
             ("t", "Throughput graph: linear or log scale"),
         ],
     },
     Section {
-        title: "CONNECTIONS (Tab 2)",
+        title: "连接（标签 2）",
         scope: Scope::Tab(Tab::Connections),
         keys: &[
-            ("↑↓ / j/k", "Scroll connection list"),
-            ("/", "Filter connections (process, state, remote address)"),
-            ("f", "Cycle state: all / established / listen / time-wait"),
+            ("↑↓ / j/k", "滚动连接列表"),
+            ("/", "过滤连接（进程、状态、远程地址）"),
+            ("f", "切换状态：全部/已建立/监听/时间等待"),
             ("G (shift)", "Group by process / remote / none"),
             (
                 "space",
-                "Fold/expand the group under the cursor (grouped modes)",
+                "折叠/展开光标下的分组（分组模式）",
             ),
-            ("z", "Fold/expand every group"),
+            ("z", "折叠/展开所有分组"),
             (
                 "Enter",
-                "Jump to Packets tab with filter for selected connection; on a group row, fold it",
+                "跳转到数据包标签并过滤选中连接；在分组行上则折叠它",
             ),
-            ("e", "Export connections to JSON + CSV"),
+            ("e", "导出连接为 JSON + CSV"),
             (
                 "W (shift)",
-                "Whois lookup for selected connection's remote IP",
+                "查询选中连接远程 IP 的 Whois",
             ),
-            ("T (shift)", "Traceroute to selected connection's remote IP"),
-            ("Esc", "Close the traceroute overlay, else clear the filter"),
+            ("T (shift)", "对选中连接的远程 IP 进行路由追踪"),
+            ("Esc", "先关闭路由追踪浮层，否则清除过滤器"),
         ],
     },
     Section {
-        title: "INTERFACES (Tab 3)",
+        title: "接口（标签 3）",
         scope: Scope::Tab(Tab::Interfaces),
         keys: &[
             ("↑↓ / j/k", "Select interface"),
-            ("f", "Cycle the list: active / all / wifi / vpn / idle"),
+            ("f", "切换列表：活跃/全部/Wi-Fi/VPN/空闲"),
         ],
     },
     Section {
-        title: "PACKETS (Tab 4)",
+        title: "数据包（标签 4）",
         scope: Scope::Tab(Tab::Packets),
         keys: &[
-            ("↑↓ / j/k", "Scroll packet list"),
+            ("↑↓ / j/k", "滚动数据包列表"),
             ("Enter", "Select packet at cursor"),
-            ("c", "Start/stop capture"),
-            ("i", "Cycle capture interface (restarts capture if running)"),
-            ("/", "Open display filter bar"),
-            ("Esc", "Clear display filter"),
-            ("s", "Open stream view for selected packet"),
-            ("d", "Expand/shrink the packet detail pane"),
-            ("y", "Copy the selected packet's details"),
-            ("w", "Preview and export the shown packets (PCAPNG or PCAP)"),
-            ("f", "Toggle auto-follow"),
-            ("x", "Show only expert findings (warnings and errors)"),
-            ("n", "Jump to next expert finding"),
-            ("N (shift)", "Jump to previous expert finding"),
-            ("m", "Toggle bookmark on selected packet"),
-            ("] / [", "Jump to next/previous bookmark"),
-            ("X (shift)", "Clear all captured packets and bookmarks"),
-            ("W (shift)", "Whois lookup for selected packet IPs"),
+            ("c", "开始/停止抓包"),
+            ("i", "切换抓包接口（抓包进行中会重启）"),
+            ("/", "打开显示过滤器栏"),
+            ("Esc", "清除显示过滤器"),
+            ("s", "为选中数据包打开流视图"),
+            ("d", "展开/收起数据包详情面板"),
+            ("y", "复制选中数据包的详情"),
+            ("w", "预览并导出显示的数据包（PCAPNG 或 PCAP）"),
+            ("f", "切换自动跟随"),
+            ("x", "只显示专家发现（警告和错误）"),
+            ("n", "跳到下一个专家发现"),
+            ("N (shift)", "跳到上一个专家发现"),
+            ("m", "为选中数据包切换书签"),
+            ("] / [", "跳到下一个/上一个书签"),
+            ("X (shift)", "清除所有捕获的数据包和书签"),
+            ("W (shift)", "查询选中数据包 IP 的 Whois"),
         ],
     },
     Section {
-        title: "EXPORT PREVIEW (w in Packets, E anywhere)",
+        title: "导出预览（数据包页按 w，任意处按 E）",
         scope: Scope::Reference,
         keys: &[
-            ("Enter", "Write the export in the background"),
-            ("f", "PCAPNG or classic PCAP (packet export only)"),
-            ("a", "Packet comments on/off (PCAPNG)"),
-            ("↑↓ / j/k", "Scroll the preview"),
+            ("Enter", "在后台写入导出文件"),
+            ("f", "PCAPNG 或传统 PCAP（仅数据包导出）"),
+            ("a", "数据包注释开关（PCAPNG）"),
+            ("↑↓ / j/k", "滚动预览"),
             ("Esc / q", "Close, or cancel a write in progress"),
         ],
     },
     Section {
-        title: "STREAM VIEW (in Packets tab)",
+        title: "流视图（位于数据包标签）",
         scope: Scope::StreamView,
         keys: &[
-            ("Esc", "Close stream view"),
-            ("↑↓ / j/k", "Scroll stream content"),
+            ("Esc", "关闭流视图"),
+            ("↑↓ / j/k", "滚动流内容"),
             ("→←", "Filter direction (A→B / B→A)"),
-            ("a", "Show both directions"),
-            ("h", "Toggle hex/text mode"),
+            ("a", "显示双向"),
+            ("h", "切换十六进制/文本模式"),
         ],
     },
     Section {
-        title: "STATS (Tab 5)",
+        title: "统计（标签 5）",
         scope: Scope::Tab(Tab::Stats),
         keys: &[
-            ("↑↓ / j/k", "Scroll protocol list"),
-            ("t", "Cycle range: 1m / 5m / 15m / 1h / 24h / session"),
+            ("↑↓ / j/k", "滚动协议列表"),
+            ("t", "切换范围：1分/5分/15分/1时/24时/本次会话"),
         ],
     },
     Section {
-        title: "TOPOLOGY (Tab 6)",
+        title: "拓扑（标签 6）",
         scope: Scope::Tab(Tab::Topology),
         keys: &[
-            ("↑↓ / j/k", "Scroll topology view"),
-            ("Enter", "Jump to Connections tab"),
-            ("T (shift)", "Traceroute to selected remote host"),
-            ("Esc", "Close traceroute overlay"),
+            ("↑↓ / j/k", "滚动拓扑视图"),
+            ("Enter", "跳转到连接标签"),
+            ("T (shift)", "对选中的远程主机进行路由追踪"),
+            ("Esc", "关闭路由追踪浮层"),
         ],
     },
     Section {
-        title: "TIMELINE (Tab 7)",
+        title: "时间线（标签 7）",
         scope: Scope::Tab(Tab::Timeline),
         keys: &[
-            ("↑↓ / j/k", "Scroll connection list"),
-            ("t", "Cycle time window (1m/5m/15m/30m/1h)"),
+            ("↑↓ / j/k", "滚动连接列表"),
+            ("t", "切换时间窗口（1分/5分/15分/30分/1时）"),
             (
                 "f",
-                "Cycle events: all / crit / warn / conn / dns / rtt / iface",
+                "切换事件：全部/严重/警告/连接/DNS/RTT/接口",
             ),
-            ("Enter", "Jump to Connections tab"),
+            ("Enter", "跳转到连接标签"),
         ],
     },
     Section {
-        title: "PROCESSES (Tab 8)",
+        title: "进程（标签 8）",
         scope: Scope::Tab(Tab::Processes),
         keys: &[
-            ("↑↓ / j/k", "Scroll process list"),
-            ("e", "Export connections to JSON + CSV"),
+            ("↑↓ / j/k", "滚动进程列表"),
+            ("e", "导出连接为 JSON + CSV"),
         ],
     },
     Section {
-        title: "DIAGNOSE (Tab 9)",
+        title: "诊断（标签 9）",
         scope: Scope::Tab(Tab::Diagnose),
         keys: &[
             ("↑↓ / j/k", "Select issue"),
@@ -407,33 +407,33 @@ const FULL_HELP: &[Section] = &[
                 "--demo: simulate the first remediation (asks first); live, run the command shown",
             ),
             ("a", "Acknowledge — stays open, leaves the verdict line"),
-            ("m", "Mute for one hour"),
-            ("t", "Run the test that best separates the remaining causes"),
-            ("d", "Mark the issue's next manual step done"),
-            ("c", "Toggle the coverage view"),
-            ("o", "Toggle the report preview"),
-            ("e", "Export report.md + report.json"),
-            ("y", "Copy the one-line summary"),
-            ("i", "Regenerate the AI narrative (when enabled)"),
+            ("m", "静音一小时"),
+            ("t", "运行最能区分剩余原因的测试"),
+            ("d", "将该问题的下一步手动操作标记为完成"),
+            ("c", "切换覆盖度视图"),
+            ("o", "切换报告预览"),
+            ("e", "导出 report.md + report.json"),
+            ("y", "复制单行摘要"),
+            ("i", "重新生成 AI 叙述（启用时）"),
         ],
     },
     Section {
-        title: "DIAGNOSE COVERAGE (c in Tab 9)",
+        title: "诊断覆盖度（标签 9 中按 c）",
         scope: Scope::DiagnoseCoverage,
         keys: &[
             ("↑↓ / j/k", "Select a check"),
-            ("t", "Run the selected check's test"),
+            ("t", "运行所选检查的测试"),
             ("] / [", "Select the next/previous configured target"),
             (
                 "d",
-                "Enable/disable the selected target (on a target.* check)",
+                "启用/禁用所选目标（在 target.* 检查上）",
             ),
-            ("r", "Reload targets and probes from config.toml"),
+            ("r", "从 config.toml 重新加载目标和探针"),
             ("x", "Cancel running active and target probes"),
         ],
     },
     Section {
-        title: "EGRESS (Tab 0)",
+        title: "出站（标签 0）",
         scope: Scope::Tab(Tab::Egress),
         keys: &[
             ("↑↓ / j/k", "Move cursor (click also selects)"),
@@ -442,20 +442,20 @@ const FULL_HELP: &[Section] = &[
                 "s / S",
                 "Sort picker (volume / active / process / last seen / risk) · S reverses",
             ),
-            ("/", "Filter by process or destination"),
-            ("d", "Toggle destination detail pane"),
-            ("H (shift)", "Include processes seen in earlier sessions"),
+            ("/", "按进程或目标过滤"),
+            ("d", "切换目标详情面板"),
+            ("H (shift)", "包含此前会话中出现过的进程"),
             (
                 "Enter",
-                "Add selected process to policy (from its observed baseline)",
+                "将选中进程添加到策略（基于其观察到的基线）",
             ),
-            ("P (shift)", "Add every observed process"),
+            ("P (shift)", "添加所有观察到的进程"),
             (
                 "x / Del",
-                "Remove selected process from policy (confirm with y)",
+                "从策略中移除选中进程（按 y 确认）",
             ),
-            ("z", "Fold/expand every process"),
-            ("e", "Export baseline to NDJSON"),
+            ("z", "折叠/展开所有进程"),
+            ("e", "导出基线为 NDJSON"),
             ("", ""),
             ("✓ sni / ✓ ip", "Matched a declared name or address"),
             (
@@ -472,39 +472,39 @@ const FULL_HELP: &[Section] = &[
             ("", ""),
             (
                 "strict = true",
-                "Set in egress-policy.toml to warn on any undeclared process",
+                "在 egress-policy.toml 中设置以对任何未声明进程告警",
             ),
         ],
     },
     Section {
-        title: "DISPLAY FILTER SYNTAX",
+        title: "显示过滤器语法",
         scope: Scope::Reference,
         keys: &[
-            ("tcp, udp, dns, icmp, arp", "Filter by protocol"),
-            ("192.168.1.1", "Match source or destination IP"),
+            ("tcp, udp, dns, icmp, arp", "按协议过滤"),
+            ("192.168.1.1", "匹配源或目标 IP"),
             ("ip.addr == X", "The same; IPv6 in any spelling"),
-            ("ip.src == X / ip.dst == X", "Match specific direction"),
-            ("ip.src == 10.0.0.0/8", "Match a range (CIDR), IPv4 or IPv6"),
-            ("ip.src != X, port != N", "Not equal"),
-            ("port 443", "Match source or destination port"),
-            ("stream 7", "Match stream index"),
+            ("ip.src == X / ip.dst == X", "匹配指定方向"),
+            ("ip.src == 10.0.0.0/8", "匹配网段（CIDR）、IPv4 或 IPv6"),
+            ("ip.src != X, port != N", "不等于"),
+            ("port 443", "匹配源或目标端口"),
+            ("stream 7", "匹配流编号"),
             ("contains \"text\"", "Search in info/payload"),
-            ("and, or, not / !", "Combine filters"),
-            ("bare word", "Shorthand for contains"),
+            ("and, or, not / !", "组合过滤器"),
+            ("bare word", "包含匹配的简写"),
         ],
     },
     Section {
-        title: "TCP HANDSHAKE TIMING",
+        title: "TCP 握手耗时",
         scope: Scope::Reference,
         keys: &[
             ("⏱ in stream header", "Total 3-way handshake time (SYN→ACK)"),
             ("SYN→SA", "Client→Server network RTT (SYN to SYN-ACK)"),
             ("SA→ACK", "Server→Client network RTT (SYN-ACK to ACK)"),
-            ("Shown in:", "Stream view header, status bar, packet detail"),
+            ("显示于：", "Stream view header, status bar, packet detail"),
         ],
     },
     Section {
-        title: "EXPERT INFO INDICATORS",
+        title: "专家信息指示",
         scope: Scope::Reference,
         keys: &[
             ("● (red)", "Error: TCP RST, DNS NXDOMAIN/SERVFAIL"),

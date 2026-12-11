@@ -331,7 +331,7 @@ impl SocketObs {
 }
 
 /// Per-socket classification from `tcp_info`. Deliberately explicit about the
-/// "nothing is wrong" case so a socket is never left unexplained.
+/// "未发现问题" case so a socket is never left unexplained.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SocketVerdict {
     Ok,
@@ -4971,7 +4971,7 @@ mod tests {
                 target: "10.88.0.3".into(),
                 hops,
                 previous: None,
-                traced_at: "now".into(),
+                traced_at: "当前".into(),
             }],
             idle_rtt_ms: Some(12.0),
             loaded_rtt_ms: Some(18.0),
@@ -5264,7 +5264,7 @@ mod tests {
             .iter()
             .find(|d| d.rule == "gateway.unreachable")
             .expect("still worth raising");
-        // The corroborating check is weighted 3× and reports "not run", so it
+        // The corroborating check is weighted 3× and reports "未运行", so it
         // neither props the cause up nor counts against it.
         let top = d.causes.iter().max_by(|a, b| {
             a.score()
@@ -5355,7 +5355,7 @@ mod tests {
             target: "1.1.1.1".into(),
             hops,
             previous: None,
-            traced_at: "now".into(),
+            traced_at: "当前".into(),
             destination_reached: Some(true),
         };
         assert!(
@@ -5383,7 +5383,7 @@ mod tests {
             target: "1.1.1.1".into(),
             hops,
             previous: None,
-            traced_at: "now".into(),
+            traced_at: "当前".into(),
             destination_reached: None,
         };
         let d = detect_path_loss(&path).expect("the trace did lose packets");
@@ -5434,7 +5434,7 @@ mod tests {
             target: "1.1.1.1".into(),
             hops,
             previous: None,
-            traced_at: "now".into(),
+            traced_at: "当前".into(),
             destination_reached: Some(true),
         };
         let d = detect_path_loss(&path).unwrap();
@@ -5461,7 +5461,7 @@ mod tests {
             target: "1.1.1.1".into(),
             hops,
             previous: None,
-            traced_at: "now".into(),
+            traced_at: "当前".into(),
             destination_reached: Some(true),
         };
         let d = detect_path_loss(&path).unwrap();
@@ -6639,7 +6639,7 @@ mod tests {
         let json = serde_json::to_string(&obs).unwrap();
         assert_eq!(serde_json::from_str::<Observations>(&json).unwrap(), obs);
         // A recording from before a field existed still loads.
-        let old: Observations = serde_json::from_str(r#"{"now":"2026-09-14 10:00:00"}"#).unwrap();
+        let old: Observations = serde_json::from_str(r#"{"当前":"2026-09-14 10:00:00"}"#).unwrap();
         assert_eq!(old.now, "2026-09-14 10:00:00");
         // Without a configuration it is unknown, not empty, and a sample
         // that has none writes nothing for it.

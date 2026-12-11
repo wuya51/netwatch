@@ -58,14 +58,14 @@ pub enum EgressRow<'a> {
 ///
 /// Egress sorts by mode rather than by column — "risk" and "active" are not
 /// columns you could click — but it goes through the same picker as every
-/// other tab, because `s` meaning "open the sort picker" on four tabs and
+/// other tab, because `s` meaning "打开排序选择器" on four tabs and
 /// "silently cycle" on this one was a trap for anyone with muscle memory.
 pub const COLUMNS: &[crate::sort::SortColumn] = &[
     crate::sort::SortColumn { name: "Volume" },
-    crate::sort::SortColumn { name: "Active" },
-    crate::sort::SortColumn { name: "Process" },
-    crate::sort::SortColumn { name: "Last seen" },
-    crate::sort::SortColumn { name: "Risk" },
+    crate::sort::SortColumn { name: "活跃" },
+    crate::sort::SortColumn { name: "进程" },
+    crate::sort::SortColumn { name: "最后活跃" },
+    crate::sort::SortColumn { name: "风险" },
 ];
 
 pub const DEFAULT_SORT: crate::sort::TabSortState = crate::sort::TabSortState {
@@ -219,7 +219,7 @@ pub fn visible_rows(app: &App) -> Vec<EgressRow<'_>> {
             rank(a).cmp(&rank(b)).then_with(|| key(b).0.cmp(&key(a).0))
         }),
     }
-    // Every mode above sorts "most interesting first". `S` reverses that, the
+    // Every mode above sorts "最值得关注的优先". `S` reverses that, the
     // same way it reverses the sortable tabs, so the key is no longer a no-op
     // here.
     if app
@@ -333,13 +333,13 @@ fn dwell(count: u64) -> String {
 /// and an empty Active column on both.
 fn last_seen_age(profile: &EgressProfile, now: SystemTime) -> (String, bool) {
     let Ok(age) = now.duration_since(profile.last_seen) else {
-        // Clock went backwards; "now" is the honest answer, not a negative age.
-        return ("now".into(), true);
+        // Clock went backwards; "当前" is the honest answer, not a negative age.
+        return ("当前".into(), true);
     };
     let secs = age.as_secs();
     let live = secs <= LIVE_WITHIN_SECS;
     let label = match secs {
-        s if s < 10 => "now".to_string(),
+        s if s < 10 => "当前".to_string(),
         s if s < 60 => format!("{s}s"),
         s if s < 3600 => format!("{}m", s / 60),
         s if s < 86_400 => format!("{}h", s / 3600),
@@ -469,7 +469,7 @@ fn render_header(f: &mut Frame, app: &App, area: Rect) {
 
     let mut extra = vec![
         Span::raw("  "),
-        Span::styled("egress", Style::default().fg(t.brand).bold()),
+        Span::styled("出站", Style::default().fg(t.brand).bold()),
         Span::raw(format!("  {procs} processes · {dests} destinations")),
     ];
     // Note: on a narrow terminal the tab bar consumes this row entirely, so
@@ -1049,7 +1049,7 @@ fn render_footer(f: &mut Frame, app: &App, area: Rect) {
             Line::from(vec![
                 Span::styled(" y", Style::default().fg(t.key_hint).bold()),
                 Span::raw(" remove   "),
-                Span::styled("any other key", Style::default().fg(t.key_hint).bold()),
+                Span::styled("任意其他按键", Style::default().fg(t.key_hint).bold()),
                 Span::raw(" cancel"),
             ]),
         ];
@@ -1071,16 +1071,16 @@ fn render_footer(f: &mut Frame, app: &App, area: Rect) {
     let mut nav_hints = vec![
         widgets::hint("s", "sort"),
         widgets::hint("/", "filter"),
-        widgets::hint("space", "fold"),
+        widgets::hint("space", "折叠"),
         widgets::hint(
             "z",
             if app.ui.egress_collapsed.all_collapsed() {
-                "expand all"
+                "全部展开"
             } else {
-                "fold all"
+                "全部折叠"
             },
         ),
-        widgets::hint("d", "detail"),
+        widgets::hint("d", "详情"),
         widgets::hint(
             "H",
             if app.ui.egress_show_history {
@@ -1090,8 +1090,8 @@ fn render_footer(f: &mut Frame, app: &App, area: Rect) {
             },
         ),
         widgets::hint(":", "command"),
-        widgets::hint("?", "help"),
-        widgets::hint("q", "quit"),
+        widgets::hint("?", "帮助"),
+        widgets::hint("q", "退出"),
     ];
     // `q` goes first, then the tab's keys from the right; `? help` stays.
     let hints_width = |hints: &[widgets::Hint]| -> usize {
@@ -1133,7 +1133,7 @@ fn render_footer(f: &mut Frame, app: &App, area: Rect) {
         let lower = status.to_lowercase();
         let (glyph, color) = if lower.contains("failed") || lower.contains("error") {
             ("✕ ", t.status_error)
-        } else if lower.contains("cancel") {
+        } else if lower.contains("取消") {
             // Nothing happened, by request. Not a success and not a failure.
             ("· ", t.text_muted)
         } else {
@@ -1247,7 +1247,7 @@ mod tests {
         let now = SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_000_000);
         assert_eq!(
             last_seen_age(&profile_last_seen(0), now),
-            ("now".into(), true)
+            ("当前".into(), true)
         );
         assert_eq!(
             last_seen_age(&profile_last_seen(30), now),
@@ -1274,7 +1274,7 @@ mod tests {
             dests: Default::default(),
             last_seen: SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_000),
         };
-        assert_eq!(last_seen_age(&future, now), ("now".into(), true));
+        assert_eq!(last_seen_age(&future, now), ("当前".into(), true));
     }
 
     /// A drift row must be counted by the summary.
@@ -1314,7 +1314,7 @@ mod tests {
 
     /// The sort picker hands back an index into `COLUMNS`; `app.rs` turns that
     /// index into an `EgressSort` by indexing `EgressSort::ALL`. If the two
-    /// lists ever differ in length or order, picking "Risk" silently sorts by
+    /// lists ever differ in length or order, picking "风险" silently sorts by
     /// something else — a bug with no error and no panic.
     #[test]
     fn sort_columns_line_up_with_sort_modes() {

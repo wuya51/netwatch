@@ -1,9 +1,55 @@
 fn main() {
     embed_utf8_manifest();
+    embed_windows_icon();
     delay_load_wpcap();
 
     #[cfg(target_os = "windows")]
     windows::configure_npcap();
+}
+
+/// Embed our custom icon into the exe's PE resources so Explorer shows it.
+/// Uses the Windows SDK resource compiler if available; gracefully skips
+/// otherwise so non-Windows / SDK-less builds still succeed.
+fn embed_windows_icon() {
+    println!("cargo:rerun-if-changed=resources/netwatch.ico");
+    println!("cargo:rerun-if-changed=resources/netwatch.rc");
+    if std::env::var_os("CARGO_CFG_WINDOWS").is_none() {
+        return;
+    }
+    if std::env::var("CARGO_CFG_TARGET_ENV").as_deref() != Ok("msvc") {
+        return;
+    }
+    let manifest = std::path::PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap());
+    let rc = manifest.join("resources/netwatch.rc");
+    let res = manifest.join("resources/netwatch.res");
+    if !rc.exists() {
+        return;
+    }
+    let compiler = std::env::var_os("RC")
+        .map(std::path::PathBuf::from)
+        .or_else(|| {
+            ["C:\\Program Files (x86)\\Windows Kits\\10\\bin\\10.0.19041.0\\x64\\rc.exe",
+             "C:\\Program Files (x86)\\Windows Kits\\10\\bin\\10.0.26100.0\\x64\\rc.exe"]
+                .iter()
+                .map(std::path::PathBuf::from)
+                .find(|p| p.exists())
+        });
+    let Some(rc_exe) = compiler else {
+        println!("cargo:warning=rc.exe not found; exe will use the default icon");
+        return;
+    };
+    let status = std::process::Command::new(&rc_exe)
+        .arg("/fo").arg(&res)
+        .arg(&rc)
+        .status();
+    match status {
+        Ok(s) if s.success() => {
+            println!("cargo:rustc-link-arg={}", res.display());
+        }
+        other => {
+            println!("cargo:warning=failed to compile icon resource: {other:?}");
+        }
+    }
 }
 
 /// Delay-load `wpcap.dll` so a missing Npcap is our error to report.

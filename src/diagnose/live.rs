@@ -5,7 +5,7 @@
 //! one place that knows how to fill that struct from what netwatch actually
 //! measures — and the one place that has to be honest about what it *can't*
 //! measure yet. Where an input is missing, the field stays `None` and the
-//! corresponding check reports as "not run" rather than silently counting as
+//! corresponding check reports as "未运行" rather than silently counting as
 //! evidence.
 //!
 //! It also holds the small amount of cross-tick state the detectors are
@@ -359,7 +359,7 @@ impl LiveSampler {
             sockets: self.sockets(app, thresholds),
             // Only the user-started load test measures these. Without a recent
             // one they stay `None`: the local-bufferbloat rule is dormant and
-            // the remote rule's discriminating check reports "not run".
+            // the remote rule's discriminating check reports "未运行".
             idle_rtt_ms: self.recent_load_test().map(|(idle, _)| idle),
             loaded_rtt_ms: self.recent_load_test().map(|(_, loaded)| loaded),
             captive_portal_url: None,

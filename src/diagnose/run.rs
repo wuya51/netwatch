@@ -571,7 +571,7 @@ fn missing_line(missing: &CheckResult) -> String {
     let why = missing
         .why_not
         .as_ref()
-        .map_or("not measured", Availability::label);
+        .map_or("未测量", Availability::label);
     format!("{why}: {} — {}", missing.name, missing.detail)
 }
 
@@ -1111,7 +1111,7 @@ mod tests {
                 let mut apply = Step::apply(
                     '1',
                     "switch",
-                    "detail",
+                    "详情",
                     Action::SetResolver {
                         addr: "192.0.2.53".into(),
                     },

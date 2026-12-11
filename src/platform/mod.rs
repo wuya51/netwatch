@@ -1,15 +1,9 @@
-#[cfg(target_os = "freebsd")]
-pub mod freebsd;
 /// ICMP echo outcomes as Windows' ICMP API reports them. Platform-neutral so
 /// the decoding is tested everywhere; only the calls are Windows-only.
 pub mod icmp;
 /// Decoding for the records Windows' IP Helper API returns. Platform-neutral
 /// so it is tested everywhere; only the calls that fill it are Windows-only.
 pub mod ip_helper;
-#[cfg(target_os = "linux")]
-pub mod linux;
-#[cfg(target_os = "macos")]
-pub mod macos;
 /// Locating Npcap before the capture path needs it. Windows only, and called
 /// from `main` before anything touches libpcap.
 #[cfg(target_os = "windows")]
@@ -17,8 +11,6 @@ pub mod npcap;
 /// Friendly-name -> Npcap device matching. Platform-neutral so the matching
 /// is tested everywhere; only the Windows lookups that feed it are gated.
 pub mod npcap_device;
-#[cfg(target_os = "macos")]
-pub mod pktap;
 /// Kernel-derived process identity — every platform, including the fallback
 /// that returns nothing so callers keep the name they already had.
 pub mod procname;
@@ -27,8 +19,6 @@ pub mod procname;
 pub mod socket_table;
 /// Root's own home under a `sudo` that kept the caller's `HOME`. Called first
 /// in `main`.
-#[cfg(unix)]
-pub mod sudo_home;
 #[cfg(target_os = "windows")]
 pub mod windows;
 

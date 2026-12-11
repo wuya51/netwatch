@@ -1604,7 +1604,7 @@ mod tests {
         (probes.asked.into_inner(), prober)
     }
 
-    /// The readings the rest of netwatch reads as "not measured", none of
+    /// The readings the rest of netwatch reads as "未测量", none of
     /// them as a failure: no loss figure, no history, no outcome.
     #[test]
     fn probes_skip_stun_dns_tcp_when_disabled() {

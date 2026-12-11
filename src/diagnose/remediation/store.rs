@@ -183,8 +183,6 @@ pub fn default_directory() -> Option<PathBuf> {
 }
 
 #[cfg(unix)]
-mod unix;
-#[cfg(unix)]
 pub use unix::Store;
 
 /// Read only: absence never creates directories or a journal. Atomic replacement

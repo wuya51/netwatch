@@ -1,4 +1,4 @@
-//! The "Quit netwatch?" prompt `q` raises when `confirm_quit` is on (#94).
+//! The "退出 netwatch？" prompt `q` raises when `confirm_quit` is on (#94).
 
 use ratatui::{
     prelude::*,

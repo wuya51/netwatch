@@ -220,7 +220,7 @@ fn build_events(app: &App) -> Vec<Event> {
         let info_lc = pkt.info.to_lowercase();
         let (kind, label) = if info_lc.contains("nxdomain") {
             (Kind::Warn, "NXDOMAIN")
-        } else if info_lc.contains("server failure") || info_lc.contains("servfail") {
+        } else if info_lc.contains("服务器故障") || info_lc.contains("servfail") {
             (Kind::Warn, "SERVFAIL")
         } else if info_lc.contains("refused") {
             (Kind::Warn, "REFUSED")
@@ -228,7 +228,7 @@ fn build_events(app: &App) -> Vec<Event> {
             continue;
         };
         // CapturedPacket only carries timestamp_ns relative to capture start;
-        // we don't have a wall-clock Instant. Treat all DNS errors as "now".
+        // we don't have a wall-clock Instant. Treat all DNS errors as "当前".
         events.push(Event {
             when: Instant::now(),
             kind,

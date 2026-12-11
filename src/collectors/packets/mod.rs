@@ -2079,7 +2079,7 @@ impl PacketCollector {
                 return;
             }
             let datalink = cap.get_datalink();
-            let ethernet = datalink.0 == DLT_EN10MB;
+            let framing = Framing::from_datalink(datalink);
             let file_link_type = export::file_link_type(datalink);
             ready.store(true, Ordering::SeqCst);
 
@@ -2134,7 +2134,7 @@ impl PacketCollector {
                             });
                             let frame = Frame {
                                 data: packet.data,
-                                ethernet,
+                                framing,
                                 capture,
                             };
                             if let Some(parsed) = decode_track_and_count(
@@ -2310,7 +2310,7 @@ impl PacketCollector {
     ) -> Option<u64> {
         let frame = Frame {
             data,
-            ethernet: true,
+            framing: Framing::Ethernet,
             capture,
         };
         let pkt = decode_and_track(frame, &self.counter, &self.dns_cache, &self.stream_tracker)?;
@@ -2706,7 +2706,7 @@ impl Replay {
     pub fn frame(&self, data: &[u8]) -> Option<CapturedPacket> {
         let frame = Frame {
             data,
-            ethernet: true,
+            framing: Framing::Ethernet,
             capture: None,
         };
         decode_and_track(frame, &self.counter, &self.dns, &self.tracker)
@@ -2722,16 +2722,73 @@ pub fn fuzz_parse_frame(data: &[u8]) {
     let _ = parse_packet(data, &counter, &DnsCache::new());
 }
 
-/// libpcap's data link number for Ethernet, the only framing the dissectors
-/// read. It is 1 on every platform.
+/// libpcap's data link number for Ethernet. It is 1 on every platform.
 const DLT_EN10MB: i32 = 1;
+
+/// How the bytes libpcap handed us are framed. Windows Npcap adapters
+/// (notably loopback and some virtual/tunnel adapters) frequently deliver
+/// bare IP rather than Ethernet; those frames carry perfectly good packets
+/// and must still reach the dissectors instead of being listed as `Raw`.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Framing {
+    /// DLT_EN10MB: 14-byte Ethernet header, then IP.
+    Ethernet,
+    /// DLT_RAW / LINKTYPE_RAW: the frame starts at the IP header.
+    RawIp,
+    /// DLT_NULL / DLT_LOOP: 4-byte address-family header, then IP.
+    Null,
+    /// DLT_LINUX_SLL: 16-byte cooked header, then IP.
+    LinuxSll,
+    /// Anything the dissectors cannot safely strip.
+    Unknown,
+}
+
+impl Framing {
+    /// Prefer libpcap's symbolic name: DLT numbers are not portable (DLT_RAW
+    /// is 12 on Linux, 14 on OpenBSD, and LINKTYPE_RAW is 101).
+    fn from_datalink(dlt: pcap::Linktype) -> Self {
+        match dlt.get_name().ok().as_deref() {
+            Some("EN10MB") => Self::Ethernet,
+            Some("RAW") => Self::RawIp,
+            Some("NULL") | Some("LOOP") => Self::Null,
+            Some("LINUX_SLL") => Self::LinuxSll,
+            _ => match dlt.0 {
+                DLT_EN10MB => Self::Ethernet,
+                12 | 101 => Self::RawIp,
+                0 | 108 => Self::Null,
+                113 => Self::LinuxSll,
+                _ => Self::Unknown,
+            },
+        }
+    }
+
+    /// Number of bytes before the IP header.
+    fn ip_offset(self) -> usize {
+        match self {
+            Self::Ethernet => 14,
+            Self::Null => 4,
+            Self::LinuxSll => 16,
+            Self::RawIp | Self::Unknown => 0,
+        }
+    }
+
+    /// Slice the IP portion, checking its version nibble so a mislabelled
+    /// link type can never make us read addresses out of arbitrary bytes.
+    fn ip_bytes<'a>(self, data: &'a [u8]) -> Option<&'a [u8]> {
+        let offset = self.ip_offset();
+        let ip = data.get(offset..)?;
+        match ip.first().map(|b| b >> 4) {
+            Some(4) | Some(6) => Some(ip),
+            _ => None,
+        }
+    }
+}
 
 /// One frame as the capture thread received it.
 struct Frame<'a> {
     data: &'a [u8],
-    /// Whether `data` is Ethernet-framed. Anything else (raw IP from a VPN
-    /// tunnel, BSD loopback, Linux cooked capture) is kept undecoded.
-    ethernet: bool,
+    /// Link-layer framing, so non-Ethernet adapters still get decoded.
+    framing: Framing,
     /// libpcap's timestamp and wire length for the frame, for exports.
     /// `None` when replaying, or when the header or link type cannot be
     /// written to a file.
@@ -2748,10 +2805,28 @@ fn decode_and_track(
     tracker: &Mutex<StreamTracker>,
 ) -> Option<CapturedPacket> {
     let data = frame.data;
-    let mut parsed = if frame.ethernet {
-        parse_packet(data, counter, dns)?
-    } else {
-        undecoded_frame(data, counter, dns)
+    let ip = frame.framing.ip_bytes(data);
+    let mut parsed = match frame.framing {
+        Framing::Ethernet => parse_packet(data, counter, dns)?,
+        // Bare-IP framings: skip only the known link header and hand the IP
+        // packet to the same dissectors, with an honest Link detail line.
+        framing @ (Framing::RawIp | Framing::Null | Framing::LinuxSll) => {
+            let mut details = vec![
+                format!("Frame: {} bytes on wire", data.len()),
+                format!("Link: {} ; IP decapsulated", match framing {
+                    Framing::RawIp => "raw IP",
+                    Framing::Null => "null/loopback",
+                    _ => "Linux cooked",
+                }),
+            ];
+            let parsed = ip.and_then(|ip| match ip[0] >> 4 {
+                4 => parse_ipv4_packet(data, ip, &mut details, counter, dns),
+                6 => parse_ipv6_packet(data, ip, &mut details, counter, dns),
+                _ => None,
+            });
+            parsed.unwrap_or_else(|| undecoded_frame(data, counter, dns))
+        }
+        Framing::Unknown => undecoded_frame(data, counter, dns),
     };
     if let Some(meta) = frame.capture {
         apply_capture_metadata(&mut parsed, meta);
@@ -2764,7 +2839,7 @@ fn decode_and_track(
         };
         // The first fragment of a datagram has ports but only part of the
         // payload. It is listed, but not added to a stream.
-        let Some(payload) = extract_app_payload(data, proto) else {
+        let Some(payload) = ip.and_then(|ip| extract_app_payload_from_ip(ip, proto)) else {
             return Some(parsed);
         };
         let (idx, app_proto, decrypted) = {
@@ -2825,9 +2900,8 @@ fn decode_and_track(
 }
 
 /// [`decode_and_track`] for the capture thread, adding one to `decoded` for
-/// each frame the dissectors read. A frame in another framing is listed as
-/// `Raw` but not counted, so on Linux `any` or a tunnel `decoded` stays at 0
-/// while the list grows.
+/// each frame in a framing the dissectors read. Only `Unknown` framing is
+/// listed as `Raw` without being counted.
 fn decode_track_and_count(
     frame: Frame<'_>,
     decoded: &mut u64,
@@ -2835,9 +2909,9 @@ fn decode_track_and_count(
     dns: &DnsCache,
     tracker: &Mutex<StreamTracker>,
 ) -> Option<CapturedPacket> {
-    let ethernet = frame.ethernet;
+    let decodable = frame.framing != Framing::Unknown;
     let parsed = decode_and_track(frame, counter, dns, tracker)?;
-    if ethernet {
+    if decodable {
         *decoded += 1;
     }
     Some(parsed)
@@ -2891,7 +2965,7 @@ fn apply_capture_metadata(parsed: &mut CapturedPacket, meta: export::CaptureMeta
 }
 
 fn parse_packet(data: &[u8], counter: &Arc<Mutex<u64>>, dns: &DnsCache) -> Option<CapturedPacket> {
-    if data.len() < 14 {
+    if data.len() < ETHERNET_HEADER_LEN {
         return None;
     }
 
@@ -2901,9 +2975,9 @@ fn parse_packet(data: &[u8], counter: &Arc<Mutex<u64>>, dns: &DnsCache) -> Optio
     let dst_mac = format_mac(&data[0..6]);
     let ethertype = u16::from_be_bytes([data[12], data[13]]);
     let ether_name = match ethertype {
-        0x0800 => "IPv4",
+        ETHERTYPE_IPV4 => "IPv4",
         0x0806 => "ARP",
-        0x86DD => "IPv6",
+        ETHERTYPE_IPV6 => "IPv6",
         _ => "Unknown",
     };
     details.push(format!(
@@ -2912,9 +2986,9 @@ fn parse_packet(data: &[u8], counter: &Arc<Mutex<u64>>, dns: &DnsCache) -> Optio
     ));
 
     match ethertype {
-        0x0800 => parse_ipv4_packet(data, &data[14..], &mut details, counter, dns),
+        ETHERTYPE_IPV4 => parse_ipv4_packet(data, &data[ETHERNET_HEADER_LEN..], &mut details, counter, dns),
         0x0806 => {
-            let info = parse_arp(&data[14..], &mut details);
+            let info = parse_arp(&data[ETHERNET_HEADER_LEN..], &mut details);
             Some(build_packet(
                 counter,
                 "ARP",
@@ -2932,7 +3006,7 @@ fn parse_packet(data: &[u8], counter: &Arc<Mutex<u64>>, dns: &DnsCache) -> Optio
                 None,
             ))
         }
-        0x86DD => parse_ipv6_packet(data, &data[14..], &mut details, counter, dns),
+        ETHERTYPE_IPV6 => parse_ipv6_packet(data, &data[ETHERNET_HEADER_LEN..], &mut details, counter, dns),
         _ => None,
     }
 }
@@ -3771,18 +3845,47 @@ pub fn extract_udp_app_payload(raw: &[u8]) -> Vec<u8> {
         .unwrap_or_default()
 }
 
-/// The application data of a whole TCP or UDP segment in an Ethernet frame,
-/// bounded as the Packets tab's decode bounds it. `None` when the frame has
-/// no such segment: another protocol, a header cut short or invalid, or an
-/// IPv4 fragment, which is not reassembled.
-fn extract_app_payload(raw: &[u8], proto: StreamProtocol) -> Option<&[u8]> {
-    if raw.len() < ETHERNET_HEADER_LEN {
-        return None;
+/// Locate the IP header in a stored frame without knowing its link type.
+/// `raw_bytes` keeps whatever framing libpcap delivered, so this must handle
+/// Ethernet as well as the bare-IP / null-loopback framings Npcap reports.
+/// The version nibble is checked after each candidate offset, which keeps a
+/// mislabelled link type from reading addresses out of arbitrary bytes.
+fn ip_slice_from_raw(raw: &[u8]) -> Option<&[u8]> {
+    let is_ip = |b: u8| matches!(b >> 4, 4 | 6);
+    if raw.len() >= ETHERNET_HEADER_LEN + 1
+        && matches!(
+            u16::from_be_bytes([raw[12], raw[13]]),
+            ETHERTYPE_IPV4 | ETHERTYPE_IPV6
+        )
+        && is_ip(raw[ETHERNET_HEADER_LEN])
+    {
+        return Some(&raw[ETHERNET_HEADER_LEN..]);
     }
-    let ip = &raw[ETHERNET_HEADER_LEN..];
-    let carried = match u16::from_be_bytes([raw[12], raw[13]]) {
-        ETHERTYPE_IPV4 => ipv4_payload(ip).ok()?,
-        ETHERTYPE_IPV6 => ipv6_payload(ip)?,
+    if raw.first().copied().is_some_and(is_ip) {
+        return Some(raw);
+    }
+    if raw.get(4).copied().is_some_and(is_ip) {
+        return Some(&raw[4..]);
+    }
+    if raw.get(16).copied().is_some_and(is_ip) {
+        return Some(&raw[16..]);
+    }
+    None
+}
+
+/// The application data of a whole TCP or UDP segment in a frame, bounded as
+/// the Packets tab's decode bounds it. `None` when the frame has no such
+/// segment: another protocol, a header cut short or invalid, or an IPv4
+/// fragment, which is not reassembled.
+fn extract_app_payload(raw: &[u8], proto: StreamProtocol) -> Option<&[u8]> {
+    extract_app_payload_from_ip(ip_slice_from_raw(raw)?, proto)
+}
+
+/// Same bounds, for a caller that already knows exactly where IP starts.
+fn extract_app_payload_from_ip(ip: &[u8], proto: StreamProtocol) -> Option<&[u8]> {
+    let carried = match ip.first().map(|b| b >> 4)? {
+        4 => ipv4_payload(ip).ok()?,
+        6 => ipv6_payload(ip)?,
         _ => return None,
     };
     if carried.fragment.is_some() {
@@ -4009,7 +4112,7 @@ mod tests {
     fn capture_metadata_sets_time_and_wire_length_before_tracking() {
         let p = decode(Frame {
             data: &UDP_FRAME,
-            ethernet: true,
+            framing: Framing::Ethernet,
             capture: Some(metadata(1)),
         })
         .unwrap();
@@ -4030,13 +4133,13 @@ mod tests {
     }
 
     #[test]
-    fn a_frame_in_another_framing_is_kept_undecoded() {
-        // Raw IP from a tunnel: the Ethernet parser would read addresses
-        // out of the IP header's own fields.
+    fn an_unknown_framing_is_kept_undecoded() {
+        // A link type we cannot strip: inventing addresses from arbitrary
+        // offsets is worse than listing the bytes as Raw.
         let raw_ip = &UDP_FRAME[14..];
         let p = decode(Frame {
             data: raw_ip,
-            ethernet: false,
+            framing: Framing::Unknown,
             capture: Some(metadata(101)),
         })
         .unwrap();
@@ -4048,16 +4151,45 @@ mod tests {
         // Even an empty frame is listed; export omits it for having no bytes.
         let empty = decode(Frame {
             data: &[],
-            ethernet: false,
+            framing: Framing::Unknown,
             capture: None,
         })
         .unwrap();
         assert!(empty.raw_bytes.is_empty());
     }
 
+    #[test]
+    fn a_raw_ip_frame_is_decoded_like_ethernet() {
+        // Windows Npcap virtual/loopback adapters commonly deliver bare IP.
+        // Stripping only the IP framing must yield the same endpoints and
+        // stream as the Ethernet version of the very same packet.
+        let raw_ip = &UDP_FRAME[14..];
+        let from_ethernet = decode(Frame {
+            data: &UDP_FRAME,
+            framing: Framing::Ethernet,
+            capture: Some(metadata(1)),
+        })
+        .unwrap();
+        let from_raw = decode(Frame {
+            data: raw_ip,
+            framing: Framing::RawIp,
+            capture: Some(metadata(101)),
+        })
+        .unwrap();
+        assert_ne!(from_raw.protocol, "Raw");
+        assert_eq!(from_raw.src_ip, from_ethernet.src_ip);
+        assert_eq!(from_raw.dst_ip, from_ethernet.dst_ip);
+        assert_eq!(from_raw.src_port, from_ethernet.src_port);
+        assert_eq!(from_raw.dst_port, from_ethernet.dst_port);
+        assert!(from_raw.stream_index.is_some(), "raw IP must feed the stream tracker");
+        assert_eq!(from_raw.raw_bytes, raw_ip);
+        assert_eq!(from_raw.capture.unwrap().link_type, 101);
+        assert!(from_raw.details.iter().any(|d| d.contains("IP decapsulated")));
+    }
+
     /// The daemon exports the count as
-    /// `netwatch_capture_packets_decoded_total`. A `Raw` row is listed but
-    /// not decoded, and an Ethernet frame the dissectors drop is neither.
+    /// `netwatch_capture_packets_decoded_total`. Ethernet and bare-IP frames
+    /// both count; an unreadable Ethernet ethertype is dropped entirely.
     #[test]
     fn only_frames_the_dissectors_read_count_as_decoded() {
         let counter = Arc::new(Mutex::new(0));
@@ -4065,20 +4197,20 @@ mod tests {
         let mut unknown_ethertype = UDP_FRAME;
         unknown_ethertype[12..14].copy_from_slice(&[0x88, 0xb5]);
         let mut decoded = 0;
-        for (data, ethernet) in [
-            (&UDP_FRAME[..], true),
-            (&UDP_FRAME[14..], false),
-            (&unknown_ethertype[..], true),
+        for (data, framing) in [
+            (&UDP_FRAME[..], Framing::Ethernet),
+            (&UDP_FRAME[14..], Framing::RawIp),
+            (&unknown_ethertype[..], Framing::Ethernet),
         ] {
             let frame = Frame {
                 data,
-                ethernet,
+                framing,
                 capture: None,
             };
             decode_track_and_count(frame, &mut decoded, &counter, &dns, &tracker);
         }
-        assert_eq!(decoded, 1);
-        assert_eq!(*counter.lock().unwrap(), 2, "the Raw row is listed");
+        assert_eq!(decoded, 2);
+        assert_eq!(*counter.lock().unwrap(), 2);
     }
 
     // ── format_mac ──────────────────────────────────────────
@@ -5289,7 +5421,7 @@ mod tests {
             meta.session = Arc::clone(&first);
             let frame = Frame {
                 data: &frame,
-                ethernet: true,
+                framing: Framing::Ethernet,
                 capture: Some(meta),
             };
             let pkt = decode_and_track(
@@ -5366,7 +5498,7 @@ mod tests {
             meta.session = Arc::clone(&first);
             let frame = Frame {
                 data: &frame,
-                ethernet: true,
+                framing: Framing::Ethernet,
                 capture: Some(meta),
             };
             decode_and_track(frame, &counter, &dns, &tracker).unwrap()
@@ -7264,7 +7396,7 @@ mod lifecycle_tests {
         };
         let frame = Frame {
             data: frame,
-            ethernet: true,
+            framing: Framing::Ethernet,
             capture: Some(capture),
         };
         let pkt = decode_and_track(

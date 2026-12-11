@@ -254,12 +254,12 @@ mod tests {
     }
     #[test]
     fn empty_and_stale_coverage_are_not_perfect() {
-        assert!(Coverage::default().summary().contains("not measured"));
+        assert!(Coverage::default().summary().contains("未测量"));
         let c = Coverage {
             completed_at: Some(Instant::now()),
             ..Default::default()
         };
-        assert!(c.summary().contains("not measured"));
+        assert!(c.summary().contains("未测量"));
     }
     #[cfg(target_os = "linux")]
     #[test]

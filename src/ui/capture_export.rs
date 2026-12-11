@@ -75,7 +75,7 @@ impl Dialog {
         if matches!(key.code, KeyCode::Esc | KeyCode::Char('q')) {
             self.cancel.store(true, Ordering::Relaxed);
             if self.receiver.is_none() {
-                return Some("Export cancelled".into());
+                return Some("导出已取消".into());
             }
         }
         if self.receiver.is_some() {
@@ -138,7 +138,7 @@ impl Dialog {
             Ok(Ok(message)) => Some(message),
             // A write that finished before it saw the cancel is reported
             // as saved above, since its file exists.
-            Ok(Err(_)) if self.cancel.load(Ordering::Relaxed) => Some("Export cancelled".into()),
+            Ok(Err(_)) if self.cancel.load(Ordering::Relaxed) => Some("导出已取消".into()),
             Ok(Err(error)) => Some(format!("Export failed: {error}")),
             Err(mpsc::TryRecvError::Empty) => None,
             Err(mpsc::TryRecvError::Disconnected) => {
@@ -164,12 +164,12 @@ impl Dialog {
             "Frozen packet selection"
         };
         let format = if self.incident {
-            "PCAPNG, plus PCAP when one link type, plus JSON".to_string()
+            "PCAPNG，单一链路类型时另含 PCAP，以及 JSON".to_string()
         } else {
             self.format.extension().to_uppercase()
         };
         let comments = if !self.incident && self.format == Format::Pcap {
-            "not available in PCAP"
+            "PCAP 中不可用"
         } else if self.annotations {
             "on"
         } else {
@@ -233,13 +233,13 @@ impl Dialog {
             body,
         );
         let hints = if self.receiver.is_some() {
-            vec![widgets::hint("esc", "cancel")]
+            vec![widgets::hint("esc", "取消")]
         } else if self.incident {
             vec![
                 widgets::hint("↵", "save"),
                 widgets::hint("a", "comments"),
                 widgets::hint("↑↓", "scroll"),
-                widgets::hint("esc", "cancel"),
+                widgets::hint("esc", "取消"),
             ]
         } else {
             vec![
@@ -247,7 +247,7 @@ impl Dialog {
                 widgets::hint("f", "format"),
                 widgets::hint("a", "comments"),
                 widgets::hint("↑↓", "scroll"),
-                widgets::hint("esc", "cancel"),
+                widgets::hint("esc", "取消"),
             ]
         };
         f.render_widget(
@@ -325,7 +325,7 @@ mod tests {
         assert!(screen(&dialog, 100, 30).contains("NOT redacted"));
         press(&mut dialog, KeyCode::Char('f'));
         assert_eq!(dialog.format, Format::Pcap);
-        assert!(screen(&dialog, 100, 30).contains("not available in PCAP"));
+        assert!(screen(&dialog, 100, 30).contains("PCAP 中不可用"));
         press(&mut dialog, KeyCode::Char('a'));
         assert!(!dialog.annotations);
         for _ in 0..40 {
@@ -364,7 +364,7 @@ mod tests {
         let mut dialog = Dialog::new(Selection::Packets(vec![]), std::env::temp_dir());
         assert_eq!(
             press(&mut dialog, KeyCode::Char('q')).as_deref(),
-            Some("Export cancelled")
+            Some("导出已取消")
         );
     }
 
@@ -387,7 +387,7 @@ mod tests {
             );
             std::thread::sleep(std::time::Duration::from_millis(10));
         };
-        assert_eq!(status, "Export cancelled");
+        assert_eq!(status, "导出已取消");
         let left: Vec<_> = std::fs::read_dir(&base)
             .map(|d| d.map(|e| e.unwrap().file_name()).collect())
             .unwrap_or_default();

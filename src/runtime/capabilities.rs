@@ -209,51 +209,51 @@ impl CapabilitySnapshot {
             "config",
             State::NotChecked,
             "not_loaded",
-            "Configuration has not been validated",
+            "配置尚未验证",
             Some("netwatch doctor"),
         );
         snapshot.put(
             "interface",
             State::NotChecked,
             "selection_pending",
-            "Auto-selection is deferred to live startup",
+            "自动选择推迟到实际启动时进行",
             Some("doctor --interface NAME --check-capture"),
         );
         snapshot.put(
             "capture_library",
             State::NotChecked,
             "driver_unchecked",
-            "Capture dependency has not been checked",
-            Some("Install libpcap or Npcap for your platform"),
+            "抓包依赖尚未检查",
+            Some("请为你的平台安装 libpcap 或 Npcap"),
         );
         snapshot.put(
             "capture",
             State::NotChecked,
             "open_not_attempted",
-            "No capture opened; traffic visibility is unknown",
+            "未打开抓包；流量可见性未知",
             Some("netwatch doctor --check-capture --interface NAME"),
         );
         let ebpf = cfg!(all(target_os = "linux", feature = "ebpf"));
         let attribution = if ebpf && !matches!(Mode::from_config(&config.sandbox), Mode::Disabled) {
             "eBPF loads under sandbox policy and its reader keeps load capabilities; initialization and socket fallback not checked"
         } else if ebpf {
-            "eBPF compiled in; initialization and socket fallback not checked"
+            "已编译 eBPF；初始化和 socket 回退未检查"
         } else {
-            "Socket polling fallback; kernel attribution not checked"
+            "socket 轮询回退；内核进程归因未检查"
         };
         snapshot.put(
             "attribution",
             State::NotChecked,
             "backend_unchecked",
             attribution,
-            Some("Inspect live Settings for backend and fallback"),
+            Some("请在实时「设置」中查看后端和回退"),
         );
         #[cfg(target_os = "linux")]
         snapshot.put(
             "connections",
             State::NotChecked,
             "table_unchecked",
-            "Connection table source (ss, or /proc/net without it) not checked",
+            "连接表来源（ss，或没有时的 /proc/net）未检查",
             Some("netwatch doctor"),
         );
         snapshot.put(
@@ -261,11 +261,11 @@ impl CapabilitySnapshot {
             State::NotChecked,
             "no_active_probes",
             if config.third_party_probes {
-                "Gateway, DNS and Internet probes were not sent"
+                "未发送网关、DNS 和互联网探测"
             } else {
                 "Gateway and DNS probes were not sent; third_party_probes is off, so a live session sends no Internet probe, STUN or resolver cross-check"
             },
-            Some("Open a live session and inspect Diagnose coverage"),
+            Some("打开实时会话并查看「诊断覆盖度」"),
         );
         let tcp_supported = cfg!(any(target_os = "linux", target_os = "macos"));
         snapshot.put(
@@ -280,8 +280,8 @@ impl CapabilitySnapshot {
             } else {
                 "platform_unsupported"
             },
-            "TCP metrics require platform support and a completed observation",
-            Some("Inspect live TCP metrics; missing values are not zero"),
+            "TCP 指标需要平台支持和一次完成的观测",
+            Some("请查看实时 TCP 指标；缺失值不等于零"),
         );
         let mode = Mode::from_config(&config.sandbox);
         snapshot.put(
@@ -298,7 +298,7 @@ impl CapabilitySnapshot {
                 "Requested {:?}; no policy applied by static doctor; see landlock for what a parser thread gets",
                 mode
             )),
-            Some("Inspect live Settings for component enforcement"),
+            Some("请在实时「设置」中查看组件强制状态"),
         );
         let (state, reason, detail, next) =
             landlock_capability(cfg!(target_os = "linux"), mode, None);
@@ -310,9 +310,9 @@ impl CapabilitySnapshot {
             State::Disabled,
             "removed",
             if config.geoip_online {
-                "Online GeoIP was removed in 0.39; geoip_online in config.toml is ignored"
+                "在线 GeoIP 已在 0.39 移除；config.toml 中的 geoip_online 被忽略"
             } else {
-                "Online GeoIP was removed in 0.39; lookups stay on this machine"
+                "在线 GeoIP 已在 0.39 移除；查询只在本机进行"
             },
             Some("netwatch geoip update"),
         );
@@ -324,39 +324,39 @@ impl CapabilitySnapshot {
                 State::Disabled
             },
             "configuration_only",
-            "Insights configured; endpoint not contacted",
-            Some("Review external-service settings before live use"),
+            "已配置 AI 洞察；未连接端点",
+            Some("正式使用前请检查外部服务设置"),
         );
         snapshot.flag_cleartext_insights(config);
         snapshot.put(
             "whois",
             State::NotChecked,
             "demand_driven",
-            "WHOIS may contact external servers in live use; no request sent",
+            "WHOIS 在正式使用时可能连接外部服务器；当前未发送请求",
             None,
         );
         snapshot.put(
             "reverse_dns",
             State::NotChecked,
             "demand_driven",
-            "Reverse DNS may send live lookup requests; none sent here",
+            "反向 DNS 在正式使用时可能发送查询请求；此处未发送",
             None,
         );
         snapshot.put(
             "remote",
             State::NotChecked,
             "startup_configuration",
-            "Remote publishing is controlled by CLI/environment; no sender started",
+            "远程上报由命令行/环境变量控制；未启动发送器",
             None,
         );
         snapshot.put(
             "metrics",
             State::NotChecked,
             "startup_configuration",
-            "Metrics listener is controlled by daemon CLI/environment; none started",
+            "指标监听由守护进程命令行/环境变量控制；未启动",
             None,
         );
-        snapshot.put("resolver",if cfg!(target_os="linux") {State::NotChecked} else {State::Unavailable},"authority_not_granted","Automatic TUI edits disabled; Linux requires separate confirmed-unmanaged root command",Some("netwatch resolver status"));
+        snapshot.put("resolver",if cfg!(target_os="linux") {State::NotChecked} else {State::Unavailable},"authority_not_granted","已禁用 TUI 自动修改；Linux 需要单独确认的非托管 root 命令",Some("netwatch resolver status"));
         snapshot
     }
     /// Insights going out unencrypted to another machine is what to report,
@@ -376,14 +376,14 @@ impl CapabilitySnapshot {
             State::Degraded,
             "cleartext_off_host",
             &detail,
-            Some("Use an https:// endpoint, or one on this host"),
+            Some("请使用 https:// 端点，或本机上的端点"),
         );
     }
     pub fn get(&self, id: &str) -> &Capability {
         self.capabilities
             .iter()
             .find(|c| c.id == id)
-            .expect("known capability")
+            .expect("已知能力")
     }
     fn put(&mut self, id: &str, state: State, reason: &str, detail: &str, next: Option<&str>) {
         let item = Capability {
@@ -430,7 +430,7 @@ impl CapabilitySnapshot {
     pub fn text(&self) -> String {
         let mut lines = vec![
             format!("Netwatch doctor · {} · {}", self.platform, self.scope),
-            "Ready describes a checked capability, not network health.".into(),
+            "「就绪」表示已检查某项能力，不代表网络健康。".into(),
         ];
         for cap in &self.capabilities {
             lines.push(format!(
@@ -475,7 +475,7 @@ impl CapabilitySnapshot {
             (
                 State::Ready,
                 "capture_running",
-                "Capture open and worker ready".into(),
+                "抓包已打开，工作线程就绪".into(),
             )
         } else if let Some(error) = app.packet_collector.get_error() {
             (State::Unavailable, "capture_failed", error)
@@ -483,7 +483,7 @@ impl CapabilitySnapshot {
             (
                 State::NotChecked,
                 "capture_starting",
-                "Capture requested; not ready".into(),
+                "已请求抓包；尚未就绪".into(),
             )
         } else {
             (
@@ -773,7 +773,7 @@ fn landlock_capability(
         return (
             State::Disabled,
             "sandbox_disabled",
-            "Sandbox disabled by configuration; no thread takes a Landlock policy".into(),
+            "沙箱已被配置禁用；没有线程应用 Landlock 策略".into(),
             Some("Set sandbox = \"on\" or drop --no-sandbox"),
         );
     }
@@ -781,7 +781,7 @@ fn landlock_capability(
         return (
             State::NotChecked,
             "self_test_not_run",
-            "Landlock has not been checked".into(),
+            "Landlock 尚未检查".into(),
             Some("netwatch doctor"),
         );
     };
@@ -791,7 +791,7 @@ fn landlock_capability(
                 State::Unavailable,
                 "landlock_not_enabled",
                 "This kernel has Landlock built in but it is not enabled (EOPNOTSUPP); parser threads keep the network".into(),
-                Some("Add landlock to the kernel's lsm= boot parameter"),
+                Some("在内核的 lsm= 启动参数中加入 landlock"),
             )
         }
         "not_built" => {
@@ -812,7 +812,7 @@ fn landlock_capability(
             format!(
                 "Kernel Landlock ABI {kernel} cannot deny TCP; parser threads keep the network and --sandbox-strict refuses to start"
             ),
-            Some("Linux 6.7 or newer has ABI 4"),
+            Some("Linux 6.7 或更高版本支持 ABI 4"),
         );
     }
     match &landlock.parser_check {
@@ -832,13 +832,13 @@ fn landlock_capability(
                 "Kernel Landlock ABI {kernel}, but a parser thread got TCP bind {} and connect {}",
                 check.tcp_bind, check.tcp_connect
             ),
-            Some("Report this: the kernel should deny both"),
+            Some("请上报：内核本应同时拒绝两者"),
         ),
         None => (
             State::Unavailable,
             "self_test_failed",
             format!("Kernel Landlock ABI {kernel}, but the parser check did not complete"),
-            Some("Report this: the kernel should deny both"),
+            Some("请上报：内核本应同时拒绝两者"),
         ),
     }
 }
@@ -1311,7 +1311,7 @@ pub fn inspect_static(interface: Option<String>) -> CapabilitySnapshot {
             NetwatchConfig::default(),
             State::Ready,
             "defaults",
-            "No saved configuration; defaults shown".to_string(),
+            "未保存配置；显示默认值".to_string(),
         ),
     };
     let policy = crate::collectors::egress::default_policy_warnings();
@@ -1322,7 +1322,7 @@ pub fn inspect_static(interface: Option<String>) -> CapabilitySnapshot {
     ) {
         (true, false) => "Review egress-policy.toml; doctor never writes it",
         (false, false) => "Review config.toml and egress-policy.toml; doctor never writes them",
-        (_, true) => "Review config.toml; doctor never writes it",
+        (_, true) => "请检查 config.toml；doctor 从不修改它",
     };
     report_config_warnings(
         [&config.load_warnings, &policy],
@@ -1426,7 +1426,7 @@ pub fn inspect_static(interface: Option<String>) -> CapabilitySnapshot {
             State::Disabled
         },
         "environment_only",
-        "Remote environment presence inspected; URL/key not printed or used",
+        "已检查远程环境变量；未打印或使用 URL/密钥",
         None,
     );
     snapshot.put(

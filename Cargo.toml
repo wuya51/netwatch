@@ -1,16 +1,16 @@
 [package]
 name = "netwatch-tui"
-version = "1.0.2"
+version = "1.1.1"
 edition = "2021"
 # Minimum supported Rust version, checked by CI's msrv job. Raised only in a
 # minor release, and named in the changelog when it is. Today's floor is
 # netwatch's own code: Atomic*::try_update (1.95) and File::lock (1.89).
 rust-version = "1.95"
-authors = ["Matt Hartley <matthew.t.hartley@gmail.com>"]
-description = "Real-time network diagnostics in your terminal. One command, zero config, instant visibility."
+authors = ["wuya51"]
+description = "实时网络诊断工具：中文 Windows 版（原生 GUI + TUI），一命令零配置即时可视。"
 license = "MIT"
-repository = "https://github.com/matthart1983/netwatch"
-homepage = "https://github.com/matthart1983/netwatch"
+repository = "https://github.com/wuya51/netwatch"
+homepage = "https://github.com/wuya51/netwatch"
 readme = "README.md"
 keywords = ["network", "tui", "terminal", "packet-capture", "diagnostics"]
 categories = ["command-line-utilities", "network-programming"]
@@ -37,7 +37,20 @@ path = "src/lib.rs"
 name = "netwatch"
 path = "src/main.rs"
 
+# Native GUI frontend (egui/eframe). Reuses the netwatch lib's collectors
+# unchanged; only the rendering layer differs from the TUI binary.
+[[bin]]
+name = "netwatch-gui"
+path = "src/bin/netwatch-gui.rs"
+required-features = ["gui"]
+
 [dependencies]
+# --- Native GUI (egui/eframe) ---
+# eframe default features pull in wgpu + wayland on Linux. On Windows we use
+# the glow (OpenGL) backend only: smaller binary, lower idle memory than wgpu.
+eframe = { version = "0.31", optional = true, default-features = false, features = ["glow", "default_fonts"] }
+egui = { version = "0.31", optional = true }
+
 # Default features off: 0.30's add the calendar widget and the `line!` and
 # `span!` macros, which netwatch doesn't use. `layout-cache` was always on
 # before 0.30 and now has to be named; without it every frame solves every
@@ -156,6 +169,8 @@ unnecessary_safety_doc = "warn"
 # SDK build), so users always get *some* attribution.
 default = ["ebpf"]
 ebpf = ["dep:netwatch-sdk"]
+# Native GUI frontend; off by default so the TUI build is unaffected.
+gui = ["dep:eframe", "dep:egui"]
 
 # Live eBPF IPv6-attribution smokes; reference the ebpf-only conn_tracker.
 [[example]]
@@ -233,8 +248,8 @@ windows-sys = { version = "0.101", features = [
 # unit. Neither grants capabilities — see packaging/debian/postinst.
 [package.metadata.deb]
 name = "netwatch"
-maintainer = "Matt Hartley <matthew.t.hartley@gmail.com>"
-copyright = "2026, Matt Hartley"
+maintainer = "wuya51"
+copyright = "2026, wuya51"
 license-file = ["LICENSE", "0"]
 section = "net"
 priority = "optional"

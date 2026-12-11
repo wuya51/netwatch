@@ -197,12 +197,12 @@ pub const FIELDS: &[Field] = &[
 /// The handoff claimed "five keybindings" while omitting any way to move the
 /// selection — this is the honest set.
 pub const FOOTER_KEYS: &[(&str, &str)] = &[
-    ("q", "quit"),
+    ("q", "退出"),
     ("p", "pause"),
     ("/", "filter"),
-    ("↵", "detail"),
+    ("↵", "详情"),
     ("L", "full"),
-    ("?", "help"),
+    ("?", "帮助"),
 ];
 
 /// Blank columns between footer key pairs.
@@ -913,16 +913,16 @@ fn render_health_line(
     }
 
     let (verdict_text, style) = if health.gateway_loss.degrades(health.gateway_rtt_ms) {
-        ("gateway degraded", Style::default().fg(t.status_error))
+        ("网关降级", Style::default().fg(t.status_error))
     } else if health.dns_loss.degrades(health.dns_rtt_ms) {
-        ("dns degraded", Style::default().fg(t.status_error))
+        ("DNS 降级", Style::default().fg(t.status_error))
     } else if health.internet_loss.is_lossy() {
-        ("internet degraded", Style::default().fg(t.status_error))
+        ("互联网降级", Style::default().fg(t.status_error))
     } else if unhealthy {
         ("degraded", Style::default().fg(t.status_error))
     } else {
         // Reachability is fine, so the verdict is the diagnose engine's to
-        // give. It distinguishes "nothing is wrong" from "not enough baseline
+        // give. It distinguishes "未发现问题" from "not enough baseline
         // to say", which reachability alone cannot — and `text_muted` is only
         // 1.69:1 on nord and 2.79:1 on solarized, so nothing load-bearing
         // sits on it.
@@ -979,13 +979,13 @@ fn render_table(f: &mut Frame, app: &App, l: &Layout, paused: bool) {
 
     if talkers.is_empty() {
         let msg = if !lite.filter_text.is_empty() {
-            "no talkers match".to_string()
+            "无匹配的通信方".to_string()
         } else if !app.packet_collector.is_capturing() {
             // The homelab-without-sudo case is the target persona, not an
             // edge case: say what's missing rather than looking idle.
             "no traffic attributed — run with sudo for rates and RTT".to_string()
         } else {
-            "no active connections".to_string()
+            "无活动连接".to_string()
         };
         // The only thing on screen — never render it on the weakest token.
         put(

@@ -55,7 +55,7 @@ fn compute_stats(app: &App, packets: &[CapturedPacket]) -> AggregateStats {
         .filter(|p| {
             p.protocol == "DNS"
                 && (p.info.contains("NXDOMAIN")
-                    || p.info.contains("Server Failure")
+                    || p.info.contains("服务器故障")
                     || p.info.contains("SERVFAIL")
                     || p.info.contains("Refused"))
         })
@@ -379,7 +379,7 @@ fn render_breakdown_panel(
             };
             f.render_widget(
                 Paragraph::new(Line::from(Span::styled(
-                    "no data yet",
+                    "暂无数据",
                     Style::default().fg(t.text_muted),
                 ))),
                 empty_area,

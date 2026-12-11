@@ -93,7 +93,7 @@ impl Ai {
     pub fn status_line(&self, endpoint: &str) -> String {
         use crate::collectors::insights::InsightsStatus as S;
         match &self.status {
-            S::Idle => "waiting for the first analysis".to_string(),
+            S::Idle => "等待首次分析".to_string(),
             S::Analyzing => "analysing…".to_string(),
             S::Available => "commentary on the findings above, not a source of facts".to_string(),
             S::OllamaUnavailable => format!(
@@ -221,7 +221,7 @@ pub fn render(f: &mut Frame, app: &crate::app::App, area: Rect) {
         vec![
             crate::ui::widgets::hint("↑↓", "check"),
             crate::ui::widgets::hint("t", "run"),
-            crate::ui::widgets::hint("x", "cancel"),
+            crate::ui::widgets::hint("x", "取消"),
             crate::ui::widgets::hint("r", "reload config"),
             crate::ui::widgets::hint("[/]", "target"),
             crate::ui::widgets::hint("c", "issues"),
@@ -269,7 +269,7 @@ fn coverage_details(
         "link" | "iface" | "wifi" => times.interface,
         "path" => times.path,
         "nat" => times.health.nat,
-        "egress" => times.egress,
+        "出站" => times.egress,
         "target" => times.targets.values().copied().max(),
         "tcp" if row.rule == "tcp.bufferbloat_local" => {
             app.diagnose.sampler.load_test.map(|(at, _, _)| at)
@@ -287,7 +287,7 @@ fn coverage_details(
     ];
     if row.rule == "tcp.bufferbloat_local" {
         out.push((
-            "Cost",
+            "开销",
             "t starts up to 25 MB upload to speed.cloudflare.com; ~15–45s, may slow other traffic"
                 .into(),
         ));
@@ -311,7 +311,7 @@ fn coverage_details(
             .fresh(&app.user_config.diagnose_targets);
         if targets.is_empty() {
             out.push((
-                "Setup",
+                "配置",
                 "add [[diagnose_targets]] name, host, port, http, tls, path to config.toml; t probes now"
                     .into(),
             ));
@@ -322,7 +322,7 @@ fn coverage_details(
             .get(app.diagnose.target_selected);
         if let Some(cfg) = selected {
             out.push((
-                "Target",
+                "目标",
                 format!(
                     "{}/{}: {}{} ({}:{}) · [/] select · d enable/disable",
                     app.diagnose.target_selected + 1,
@@ -346,7 +346,7 @@ fn coverage_details(
                         format!("{:.0}ms", s.ms.unwrap_or_default())
                     }
                 })
-                .unwrap_or_else(|| "not run".into())
+                .unwrap_or_else(|| "未运行".into())
             };
             out.push((
                 "Stages",
@@ -708,7 +708,7 @@ fn render_verdict(f: &mut Frame, view: &View, area: Rect) {
 fn verdict_spans(engine: &Engine, baselines: &BaselineStore, t: &Theme) -> Vec<Span<'static>> {
     let mut spans = verdict_state_spans(engine, baselines, t);
     // A muted issue leaves the count but not the screen: without this the row
-    // reads "no issues found" over a fault that is still there.
+    // reads "未发现问题" over a fault that is still there.
     let muted = engine.muted_count();
     if muted > 0 {
         spans.push(Span::styled(
@@ -741,13 +741,13 @@ fn verdict_state_spans(
         coverage.rules.len()
     );
     match &verdict {
-        // "Nothing found", never "healthy": the clauses after it say what
+        // "未找到", never "healthy": the clauses after it say what
         // was checked and how much of the ruleset had input. The engine
         // returns Clear only once every core rule could have opened.
         Verdict::Clear { .. } => {
             let mut line = vec![
                 Span::styled("● ", Style::default().fg(t.status_good)),
-                Span::styled("no issues found", Style::default().fg(t.text_primary)),
+                Span::styled("未发现问题", Style::default().fg(t.text_primary)),
                 Span::styled(
                     format!(" · {} · {watching}", crate::diagnose::engine::CLEAR_CHECKED),
                     Style::default().fg(t.text_muted),
@@ -786,7 +786,7 @@ fn verdict_state_spans(
             };
             vec![
                 Span::styled("◌ ", Style::default().fg(t.text_muted)),
-                Span::styled("no issues found yet", Style::default().fg(t.text_primary)),
+                Span::styled("尚未发现问题", Style::default().fg(t.text_primary)),
                 Span::styled(
                     format!(" · {learning} · {watching}"),
                     Style::default().fg(t.text_muted),
@@ -822,7 +822,7 @@ fn verdict_state_spans(
 
 /// The verdict row's words, without its glyph: what `y` copies, so a pasted
 /// summary says what the screen says. It used to copy `Verdict::line()`,
-/// which words the same state differently ("no visible issues").
+/// which words the same state differently ("无可见问题").
 pub fn verdict_words(engine: &Engine, baselines: &BaselineStore, t: &Theme) -> String {
     verdict_spans(engine, baselines, t)
         .iter()
@@ -847,7 +847,7 @@ fn inset(area: Rect) -> Rect {
 /// with something netwatch can actually stand behind: which detectors have
 /// inputs, how far along the baselines are, and how much of the ruleset is
 /// live. A user who sees no issues deserves to know whether that means
-/// "healthy" or "not looking yet".
+/// "healthy" or "尚未探测".
 fn render_engine_strip(f: &mut Frame, view: &View, area: Rect) {
     let t = view.theme;
     let readiness = view.baselines.overall_readiness();
@@ -1032,7 +1032,7 @@ fn render_nothing_open(f: &mut Frame, view: &View, area: Rect) {
     f.render_widget(
         Paragraph::new(quiet)
             .wrap(Wrap { trim: false })
-            .block(widgets::Panel::new("diagnose").block(t)),
+            .block(widgets::Panel::new("诊断").block(t)),
         rows[0],
     );
     let mut next = 1;
@@ -1056,7 +1056,7 @@ fn render_nothing_open(f: &mut Frame, view: &View, area: Rect) {
             .collect();
         f.render_widget(
             Paragraph::new(lines).block(
-                widgets::Panel::new("needs attention")
+                widgets::Panel::new("需要关注")
                     .meta("these checks cannot run")
                     .block(t),
             ),
@@ -1382,10 +1382,10 @@ fn render_detail(f: &mut Frame, view: &View, area: Rect) {
     let Some(issue) = view.current() else {
         // The empty state keeps the same frame as a populated one, so the
         // page does not change shape when the last issue closes.
-        let block = widgets::Panel::new("detail").block(t);
+        let block = widgets::Panel::new("详情").block(t);
         f.render_widget(
             Paragraph::new(Line::from(Span::styled(
-                "No open issues.",
+                "无未处理问题。",
                 Style::default().fg(t.text_muted),
             )))
             .wrap(Wrap { trim: true })
@@ -1479,7 +1479,7 @@ fn render_detail(f: &mut Frame, view: &View, area: Rect) {
 
     // ── probable cause ───────────────────────────────────────
     if !issue.causes.is_empty() {
-        lines.push(section(t, "probable cause"));
+        lines.push(section(t, "可能原因"));
         for (n, cause) in issue.causes.iter().enumerate() {
             let strong = n == 0;
             lines.push(Line::from(vec![
@@ -1574,7 +1574,7 @@ fn render_detail(f: &mut Frame, view: &View, area: Rect) {
     // ── remediation ──────────────────────────────────────────
     let steps: Vec<&Step> = issue.offered_steps(view.capability);
     if !steps.is_empty() {
-        lines.push(section(t, "recommended remediation"));
+        lines.push(section(t, "建议的修复措施"));
         for step in &steps {
             let mut row = Vec::new();
             match (step.kind, step.key) {
@@ -1771,7 +1771,7 @@ fn ellipsise(text: &str, max: usize) -> String {
 }
 
 /// One check under the top cause. A check that did not run says why before
-/// its detail, so "not measured" and "not implemented" never read alike.
+/// its detail, so "未测量" and "未实现" never read alike.
 fn check_line(t: &Theme, c: &CheckResult) -> Line<'static> {
     let color = match c.passed {
         Some(true) => t.status_good,
@@ -1857,7 +1857,7 @@ fn render_status(f: &mut Frame, view: &View, status: &str, area: Rect) {
         ("✕", t.status_error)
     } else if lower.contains("recovery")
         || lower.contains("blocked")
-        || lower.contains("not applied")
+        || lower.contains("未应用")
         || lower.contains("unavailable")
     {
         ("!", t.status_warn)
@@ -2014,7 +2014,7 @@ mod tests {
     #[test]
     fn the_detail_pane_shows_cause_checks_for_the_top_cause() {
         let s = draw(150, 44, |_| {});
-        assert!(s.contains("probable cause"), "{s}");
+        assert!(s.contains("可能原因"), "{s}");
         assert!(s.contains("upstream forwarder"), "{s}");
         assert!(s.contains("✓") || s.contains("✗"), "{s}");
     }
@@ -2384,7 +2384,7 @@ mod tests {
         // catalogue, no report preview.
         assert!(s.contains("Nothing to report"), "{s}");
         assert!(s.contains("watching"), "{s}");
-        for noise in ["watching for", "report.md", "nothing open", "detail"] {
+        for noise in ["watching for", "report.md", "nothing open", "详情"] {
             assert!(!s.contains(noise), "{noise} on a quiet page:\n{s}");
         }
     }
@@ -2440,7 +2440,7 @@ mod tests {
     fn every_model_state_produces_a_line() {
         use crate::collectors::insights::InsightsStatus as S;
         for (status, expect) in [
-            (S::Idle, "waiting for the first analysis"),
+            (S::Idle, "等待首次分析"),
             (S::Analyzing, "analysing"),
             (S::Error("timed out".into()), "timed out"),
             (S::OllamaUnavailable, "no model answering"),

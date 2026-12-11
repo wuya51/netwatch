@@ -157,15 +157,15 @@ impl ConnCols {
 const STATE_COL: usize = 12;
 
 pub const COLUMNS: &[SortColumn] = &[
-    SortColumn { name: "Process" },
+    SortColumn { name: "进程" },
     SortColumn { name: "PID" },
-    SortColumn { name: "Proto" },
-    SortColumn { name: "State" },
+    SortColumn { name: "协议" },
+    SortColumn { name: "状态" },
     SortColumn {
-        name: "Local Address",
+        name: "本地地址",
     },
     SortColumn {
-        name: "Remote Address",
+        name: "远程地址",
     },
     SortColumn { name: "Down/Up" }, // RATE_COL — conditionally shown, see render
 ];
@@ -193,16 +193,16 @@ fn sort_by_column(order: &mut [usize], conns: &[Connection], column: usize, asce
     }
     let col_name = COLUMNS.get(column).map(|c| c.name).unwrap_or("");
     match col_name {
-        "Process" => by(order, ascending, |i| {
+        "进程" => by(order, ascending, |i| {
             case_insensitive_key(conns[i].process_name.as_deref().unwrap_or(""))
         }),
         "PID" => by(order, ascending, |i| conns[i].pid),
-        "Proto" => by(order, ascending, |i| {
+        "协议" => by(order, ascending, |i| {
             case_insensitive_key(&conns[i].protocol)
         }),
-        "State" => by(order, ascending, |i| case_insensitive_key(&conns[i].state)),
-        "Local Address" => by(order, ascending, |i| ip_sort_key(&conns[i].local_addr)),
-        "Remote Address" => by(order, ascending, |i| ip_sort_key(&conns[i].remote_addr)),
+        "状态" => by(order, ascending, |i| case_insensitive_key(&conns[i].state)),
+        "本地地址" => by(order, ascending, |i| ip_sort_key(&conns[i].local_addr)),
+        "远程地址" => by(order, ascending, |i| ip_sort_key(&conns[i].remote_addr)),
         "Down/Up" => by(order, ascending, |i| {
             TotalF64(conns[i].rx_rate.unwrap_or(0.0) + conns[i].tx_rate.unwrap_or(0.0))
         }),
@@ -2190,13 +2190,13 @@ fn render_footer(f: &mut Frame, app: &App, area: Rect) {
         // Only advertise folding when there is something to fold — under
         // `group: none` the key does nothing and the hint would be a lie.
         if !matches!(app.ui.connection_group, ConnectionGroup::None) {
-            v.push(hint("space", "fold"));
+            v.push(hint("space", "折叠"));
             v.push(hint(
                 "z",
                 if app.ui.connection_collapsed.all_collapsed() {
-                    "expand all"
+                    "全部展开"
                 } else {
-                    "fold all"
+                    "全部折叠"
                 },
             ));
         }
@@ -2714,15 +2714,15 @@ mod tests {
         use crate::sort::{cmp_case_insensitive, cmp_f64, cmp_ip_addr};
         let total = |c: &Connection| c.rx_rate.unwrap_or(0.0) + c.tx_rate.unwrap_or(0.0);
         match column {
-            "Process" => cmp_case_insensitive(
+            "进程" => cmp_case_insensitive(
                 a.process_name.as_deref().unwrap_or(""),
                 b.process_name.as_deref().unwrap_or(""),
             ),
             "PID" => a.pid.cmp(&b.pid),
-            "Proto" => cmp_case_insensitive(&a.protocol, &b.protocol),
-            "State" => cmp_case_insensitive(&a.state, &b.state),
-            "Local Address" => cmp_ip_addr(&a.local_addr, &b.local_addr),
-            "Remote Address" => cmp_ip_addr(&a.remote_addr, &b.remote_addr),
+            "协议" => cmp_case_insensitive(&a.protocol, &b.protocol),
+            "状态" => cmp_case_insensitive(&a.state, &b.state),
+            "本地地址" => cmp_ip_addr(&a.local_addr, &b.local_addr),
+            "远程地址" => cmp_ip_addr(&a.remote_addr, &b.remote_addr),
             "Down/Up" => cmp_f64(total(a), total(b)),
             _ => unreachable!("{column} has no comparator here"),
         }

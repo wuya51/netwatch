@@ -1,29 +1,42 @@
-<h1 align="center">netwatch</h1>
+<h1 align="center">Netwatch 网络监控 · Windows 中文版</h1>
 
 <p align="center">
-  <strong>Network diagnostics in your terminal.</strong><br>
-  Linux, macOS, Windows and FreeBSD.
+  <strong>原生 GUI + TUI：实时连接、接口、抓包、拓扑、时间线与出站监控。</strong><br>
+  当前版本：1.1.1 · 作者：wuya51 · 基于 <a href="https://github.com/matthart1983/netwatch">matthart1983/netwatch</a> 二次开发
 </p>
 
 <p align="center">
-  <a href="https://github.com/matthart1983/netwatch/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://github.com/matthart1983/netwatch/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status on main"></a>
-  <a href="https://github.com/matthart1983/netwatch/releases/latest"><img src="https://img.shields.io/github/v/release/matthart1983/netwatch" alt="Latest release"></a>
+  <a href="https://github.com/wuya51/netwatch/releases/latest"><img src="https://img.shields.io/github/v/release/wuya51/netwatch" alt="Latest release"></a>
+  <a href="https://github.com/wuya51/netwatch"><img src="https://img.shields.io/badge/author-wuya51-blue" alt="Author"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="License"></a>
 </p>
+
+## Windows 中文版预览
+
+<p align="center">
+  <img src="docs/media/gui-dashboard.png" alt="Netwatch 原生 GUI 仪表盘" width="49%">
+  <img src="docs/media/gui-topology.png" alt="Netwatch 原生 GUI 网络拓扑" width="49%">
+</p>
+<p align="center"><em>左：仪表盘；右：网络拓扑（拓扑链路 / 跃点明细 / 远程端点三行布局）</em></p>
+
+<p align="center">
+  <img src="docs/media/gui-packets.png" alt="Netwatch 原生 GUI 数据包" width="49%">
+  <img src="docs/media/gui-egress-light.png" alt="Netwatch 原生 GUI 出站浅色主题" width="49%">
+</p>
+<p align="center"><em>左：实时抓包；右：出站进程与目的地（浅色主题）</em></p>
+
+本仓库提供 `netwatch-gui.exe`（原生 Windows GUI）和 `netwatch.exe`（中文 TUI），共用同一套采集核心。下载、安装 Npcap、桌面快捷方式与压测门槛见 [dist/使用说明.md](dist/使用说明.md)。
 
 <p align="center">
   <a title="Tool of The Week on Terminal Trove" href="https://terminaltrove.com/netwatch/"><img src="docs/media/terminal_trove_totw_badge.svg" alt="Terminal Trove Tool of The Week" height="54" /></a>
 </p>
 
 <p align="center">
-  <img src="docs/media/demo-dense-light.gif" alt="netwatch's dense view on a light terminal: a mirrored braille throughput graph with download above the axis and upload below, per-interface rates with sparklines, four-hop latency budgets, and a connection table with the selected socket's kernel TCP state" width="900">
+  <img src="docs/media/demo-dense-light.gif" alt="upstream netwatch dense view on a light terminal" width="900">
 </p>
 
 <p align="center">
-  <em><code>netwatch --view dense</code>. Four boxes, no chrome, every keybind on a border. Download grows up from the axis, upload grows down.</em>
-</p>
-
-<p align="center">
-  Featured in <a href="https://www.youtube.com/watch?v=TBOtZ3mBktM&amp;t=112s">35 Self-Hosted Projects on GitHub</a> by Github Awesome.
+  <em>下面是上游 TUI 项目的原始文档，保留以便查阅完整命令、视图和配置。</em>
 </p>
 
 netwatch shows what your machine is doing on the network: every connection and the process behind it where the OS exposes that, the latency of each hop on the way out, and, with capture permissions, the packets decoded up to the application layer. It is one binary and needs no configuration.

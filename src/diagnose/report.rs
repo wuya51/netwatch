@@ -216,7 +216,7 @@ impl Report {
                 })
                 .collect();
             m.push_str(&md_table(
-                &["#", "Issue", "Severity", "Since", "Subject", "State"],
+                &["#", "Issue", "Severity", "Since", "Subject", "状态"],
                 &rows,
             ));
         }
@@ -279,7 +279,7 @@ impl Report {
             .collect();
         if !closed.is_empty() {
             m.push_str("## Retained closed findings\n\n");
-            m.push_str(&md_table(&["ID", "Issue", "State"], &closed));
+            m.push_str(&md_table(&["ID", "Issue", "状态"], &closed));
         }
 
         // Only the checks that could not run: a table of thirty "ready" rows
@@ -435,7 +435,7 @@ impl Report {
                     let why = missing
                         .why_not
                         .as_ref()
-                        .map_or("not measured", super::issue::Availability::label);
+                        .map_or("未测量", super::issue::Availability::label);
                     m.push_str(&format!(
                         "{}{}: {} — {}.\n\n",
                         why[..1].to_uppercase(),
@@ -825,7 +825,7 @@ mod tests {
         let md = r.to_markdown();
         assert!(md.contains("| Area "), "{md}");
         assert!(md.contains("## Checks not running"), "{md}");
-        assert!(md.contains("not measured"), "{md}");
+        assert!(md.contains("未测量"), "{md}");
         assert!(!md.contains("NotMeasured"), "enum debug names leaked: {md}");
         // Every row of a table has the same number of unescaped pipes as its header.
         let mut expected = None;
@@ -966,7 +966,7 @@ mod tests {
     #[test]
     fn an_unapplied_apply_step_says_so() {
         let md = report().to_markdown();
-        assert!(md.contains("not applied"), "{md}");
+        assert!(md.contains("未应用"), "{md}");
     }
 
     #[test]
@@ -1062,7 +1062,7 @@ mod tests {
     #[test]
     fn confidence_is_never_printed_as_a_percentage() {
         let md = report().to_markdown();
-        for line in md.lines().filter(|l| l.contains("Probable cause")) {
+        for line in md.lines().filter(|l| l.contains("可能原因")) {
             assert!(
                 !line.contains('%'),
                 "confidence must be a word, not a fake probability: {line}"

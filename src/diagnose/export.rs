@@ -234,7 +234,7 @@ impl Redactor {
             Value::String(s) => *s = self.text(s),
             Value::Array(items) => items.iter_mut().for_each(|v| self.walk(v)),
             Value::Object(map) => {
-                if map.get("kind").and_then(Value::as_str) == Some("egress") {
+                if map.get("kind").and_then(Value::as_str) == Some("出站") {
                     if let Some(Value::String(process)) = map.get_mut("process") {
                         *process = self.token("process", process);
                     }
@@ -252,7 +252,7 @@ impl Redactor {
                     // notes/errors cannot be discovered from structured fields.
                     if matches!(
                         k.as_str(),
-                        "detail"
+                        "详情"
                             | "note"
                             | "message"
                             | "text"

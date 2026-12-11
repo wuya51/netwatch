@@ -329,7 +329,7 @@ pub fn format_count(n: usize) -> String {
 
 /// Unpadded rate for inline use. Zero → "0", integers only.
 ///
-/// Zero used to be `-`, beside `—` for "not measured" and `0` in the
+/// Zero used to be `-`, beside `—` for "未测量" and `0` in the
 /// Connections table: three marks for nothing, and no way to tell an idle flow
 /// from an unmeasured one. A caller with no measurement draws [`NO_VALUE`].
 pub fn format_bytes_rate(bytes_per_sec: f64) -> String {
@@ -421,16 +421,16 @@ fn visible_tabs() -> Vec<Tab> {
 
 fn tab_label(tab: Tab) -> (&'static str, &'static str) {
     match tab {
-        Tab::Dashboard => ("1", "Dashboard"),
-        Tab::Connections => ("2", "Connections"),
-        Tab::Interfaces => ("3", "Interfaces"),
-        Tab::Packets => ("4", "Packets"),
-        Tab::Stats => ("5", "Stats"),
-        Tab::Topology => ("6", "Topology"),
-        Tab::Timeline => ("7", "Timeline"),
-        Tab::Processes => ("8", "Processes"),
-        Tab::Diagnose => ("9", "Diagnose"),
-        Tab::Egress => ("0", "Egress"),
+        Tab::Dashboard => ("1", "仪表盘"),
+        Tab::Connections => ("2", "连接"),
+        Tab::Interfaces => ("3", "接口"),
+        Tab::Packets => ("4", "数据包"),
+        Tab::Stats => ("5", "统计"),
+        Tab::Topology => ("6", "拓扑"),
+        Tab::Timeline => ("7", "时间线"),
+        Tab::Processes => ("8", "进程"),
+        Tab::Diagnose => ("9", "诊断"),
+        Tab::Egress => ("0", "出站"),
     }
 }
 
@@ -469,7 +469,7 @@ fn tab_short_name(tab: Tab) -> &'static str {
         Tab::Timeline => "time",
         Tab::Processes => "procs",
         Tab::Diagnose => "diag",
-        Tab::Egress => "egress",
+        Tab::Egress => "出站",
     }
 }
 
@@ -667,7 +667,7 @@ pub fn ellipsise(text: &str, max_cols: usize) -> String {
 /// One line, read from the same `Vec<Issue>` the Diagnose tab renders: what is
 /// wrong, since when, and what to press. When nothing is open it collapses to
 /// a single dim sentence — and when netwatch hasn't learned enough to judge,
-/// it says that instead of claiming health. "All nominal" from a tool that has
+/// it says that instead of claiming health. "一切正常" from a tool that has
 /// been running for ninety seconds is not a diagnosis.
 pub fn build_verdict_line(app: &App) -> Line<'static> {
     let t = &app.theme;
@@ -706,7 +706,7 @@ pub fn build_verdict_line(app: &App) -> Line<'static> {
     match &verdict {
         crate::diagnose::Verdict::Clear { .. } => with_demo(vec![
             Span::styled(" ● ", Style::default().fg(t.status_good)),
-            Span::styled("no issues", Style::default().fg(t.text_muted)),
+            Span::styled("无问题", Style::default().fg(t.text_muted)),
         ]),
         // What the engine returns with ready baselines and nothing open while
         // a core rule still lacks its input. Not green, on every tab.
@@ -916,7 +916,7 @@ pub fn render_filter_bar(f: &mut Frame, t: &Theme, area: Rect, text: &str) {
         Span::styled(text.to_string(), Style::default().fg(t.text_primary)),
         Span::styled("▏", Style::default().fg(t.brand).bold()),
     ];
-    let hints = hint_spans(t, &[hint("↵", "apply"), hint("esc", "cancel")]);
+    let hints = hint_spans(t, &[hint("↵", "apply"), hint("esc", "取消")]);
     let used: usize = spans
         .iter()
         .map(|s| crate::ui::text::width(&s.content))
@@ -1083,7 +1083,7 @@ pub fn render_attribution_header(f: &mut Frame, app: &App, area: Rect, extra: Ve
         let drops = coverage
             .capture_drops
             .map(|n| n.to_string())
-            .unwrap_or_else(|| "not measured".into());
+            .unwrap_or_else(|| "未测量".into());
         // Bytes in the units every other number on the screen uses. The
         // collector's own summary prints them raw (`307995/30371761`), which
         // is right for a log and unreadable at a glance.
@@ -1233,8 +1233,8 @@ fn universal_hints() -> Vec<Hint> {
         hint("↑↓", "scroll"),
         hint(FOOTER_TAB_HINT, "tab"),
         hint(":", "command"),
-        hint("?", "help"),
-        hint("q", "quit"),
+        hint("?", "帮助"),
+        hint("q", "退出"),
     ]
 }
 
@@ -1428,7 +1428,7 @@ pub fn render_footer(f: &mut Frame, app: &App, area: Rect, context_hints: Vec<Hi
         let lower = status.to_lowercase();
         let (glyph, color) = if lower.contains("failed") || lower.contains("error") {
             ("✕ ", t.status_error)
-        } else if lower.contains("cancel") {
+        } else if lower.contains("取消") {
             // Nothing happened, by request. Not a success and not a failure.
             ("· ", t.text_muted)
         } else {
@@ -1715,7 +1715,7 @@ mod tests {
         for context in [
             vec![hint("↑↓", "issue"), hint("e", "export report")],
             vec![hint("R", "rec")],
-            vec![hint("q", "quit"), hint("?", "help")],
+            vec![hint("q", "退出"), hint("?", "帮助")],
             Vec::new(),
         ] {
             let bound: std::collections::HashSet<String> =
@@ -2117,7 +2117,7 @@ mod tests {
     fn diagnose_is_tab_nine_and_always_present() {
         let tabs = visible_tabs();
         assert_eq!(tabs.len(), 10, "1-9 then 0");
-        assert_eq!(tab_label(Tab::Diagnose), ("9", "Diagnose"));
+        assert_eq!(tab_label(Tab::Diagnose), ("9", "诊断"));
         assert!(find_first_col(Tab::Diagnose).is_some());
     }
 

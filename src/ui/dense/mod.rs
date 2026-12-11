@@ -1247,7 +1247,7 @@ fn render_too_small(f: &mut Frame, app: &App, area: Rect) {
     let t = &app.theme;
     let p = Paragraph::new(vec![
         Line::from(Span::styled(
-            "terminal too small for the dense view",
+            "终端太小，无法显示密集视图",
             Style::default().fg(t.status_warn),
         )),
         Line::from(Span::styled(
@@ -1608,7 +1608,7 @@ fn render_ifaces(f: &mut Frame, app: &App, t: &Theme, ramps: &Ramps, l: &Layout)
             }),
         );
         // Down and idle interfaces keep their row and show a flat baseline
-        // rather than vanishing — "nothing happening" and "no such interface"
+        // rather than vanishing — "暂无活动" and "无此接口"
         // must not look the same.
         if down || idle || r.history.is_empty() {
             paint::baseline(f.buffer_mut(), spark.x, y, spark.w, t.border);
@@ -1972,10 +1972,10 @@ fn render_health(
         ),
         // No rtt from a probe that ran is a gateway that did not answer. No
         // rtt because no probe has run, or none could be sent, is not — the
-        // line says which, instead of the "not responding" that used to greet
+        // line says which, instead of the "无响应" that used to greet
         // every fresh start.
         (None, _) if h.gateway_loss.is_measured() => (
-            "gateway not responding".to_string(),
+            "网关无响应".to_string(),
             Style::default().fg(t.status_error),
         ),
         (None, _) => (
@@ -1989,12 +1989,12 @@ fn render_health(
             format!("gateway loss {}", h.gateway_loss.label(1)),
             Style::default().fg(t.status_warn),
         ),
-        _ => ("no anomalies in window".to_string(), faint),
+        _ => ("窗口内无异常".to_string(), faint),
     };
     put(f, x, l.row_verdict_1, &verdict, verdict_style);
     let baseline_line = match mean_sigma(&h.gateway_rtt_history) {
         Some((mean, sigma)) => format!("baseline rtt {mean:.1}ms σ {sigma:.1}"),
-        None => "baseline not established yet".to_string(),
+        None => "基线尚未建立".to_string(),
     };
     put(f, x, l.row_verdict_2, &baseline_line, faint);
 }

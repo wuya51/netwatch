@@ -1332,7 +1332,7 @@ mod tests {
             tls: true,
             http: true,
             expect_status: None,
-            probed_at: "now".into(),
+            probed_at: "当前".into(),
             resolve: Stage::ok(1.0),
             addresses: vec![],
             lookups: vec![],
@@ -1377,7 +1377,7 @@ mod tests {
             b"HTTP/1.1 200 OK\r\nDate: Tue, 15 Sep 2026 10:00:00 GMT\r\nContent-Length: 0\r\n\r\n",
         );
         let obs = probe(&cfg("127.0.0.1", port), &ProbeEnv::default(), || {
-            "now".into()
+            "当前".into()
         });
         assert!(obs.resolve.is_ok());
         assert!(obs.connect.as_ref().unwrap().is_ok());
@@ -1395,7 +1395,7 @@ mod tests {
     fn a_5xx_or_unexpected_status_fails_the_http_stage() {
         let port = serve_once(b"HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\n\r\n");
         let obs = probe(&cfg("127.0.0.1", port), &ProbeEnv::default(), || {
-            "now".into()
+            "当前".into()
         });
         assert_eq!(
             obs.http_stage.unwrap().error,
@@ -1404,7 +1404,7 @@ mod tests {
         let port = serve_once(b"HTTP/1.1 302 Found\r\nContent-Length: 0\r\n\r\n");
         let mut c = cfg("127.0.0.1", port);
         c.expect_status = Some(200);
-        let obs = probe(&c, &ProbeEnv::default(), || "now".into());
+        let obs = probe(&c, &ProbeEnv::default(), || "当前".into());
         assert!(!obs.http_stage.unwrap().is_ok());
     }
 
@@ -1413,7 +1413,7 @@ mod tests {
         let port =
             serve_once(b"HTTP/1.1 407 Proxy Authentication Required\r\nContent-Length: 0\r\n\r\n");
         let obs = probe(&cfg("127.0.0.1", port), &ProbeEnv::default(), || {
-            "now".into()
+            "当前".into()
         });
         assert_eq!(
             obs.http_stage.unwrap().error,
@@ -1434,7 +1434,7 @@ mod tests {
                 l.local_addr().unwrap().port()
             };
             let obs = probe(&cfg("127.0.0.1", port), &ProbeEnv::default(), || {
-                "now".into()
+                "当前".into()
             });
             match obs.connect.unwrap().error {
                 None => continue,
@@ -1453,7 +1453,7 @@ mod tests {
         let port = serve_once(b"HTTP/1.1 400 Bad Request\r\n\r\n");
         let mut c = cfg("localhost", port);
         c.tls = Some(true);
-        let obs = probe(&c, &ProbeEnv::default(), || "now".into());
+        let obs = probe(&c, &ProbeEnv::default(), || "当前".into());
         if obs.connect.as_ref().is_some_and(|s| s.is_ok()) {
             assert!(!obs.tls_stage.unwrap().is_ok());
         }

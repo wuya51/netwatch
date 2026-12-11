@@ -3969,7 +3969,7 @@ ip = ["203.0.113.0/24"]
     /// lookup failed — an allowlist that grows by not working.
     #[test]
     fn a_failed_asn_lookup_is_never_promoted_as_an_identity() {
-        for label in ["Unassigned", "unassigned", "  ", "Unknown"] {
+        for label in ["Unassigned", "unassigned", "  ", "未知"] {
             assert!(!is_identifying_asn(label), "{label:?} is not an identity");
         }
         assert!(is_identifying_asn("Google LLC"));

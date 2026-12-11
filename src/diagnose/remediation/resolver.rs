@@ -97,8 +97,6 @@ fn parse(args: &[String]) -> io::Result<Request> {
     }
 }
 
-#[cfg(target_os = "linux")]
-mod linux;
 
 pub fn ownership() -> io::Result<Ownership> {
     #[cfg(target_os = "linux")]

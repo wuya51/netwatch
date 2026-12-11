@@ -398,7 +398,7 @@ impl BaselineStore {
 
     /// True when the live network differs from the one the last samples were
     /// recorded on. The Diagnose header shows this; it's the difference
-    /// between "nothing is wrong" and "I have nothing to compare against".
+    /// between "未发现问题" and "I have nothing to compare against".
     pub fn switched_network(&self) -> bool {
         self.switched
     }

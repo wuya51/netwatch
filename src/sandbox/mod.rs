@@ -28,8 +28,6 @@ pub mod roles;
 pub mod worker;
 
 #[cfg(target_os = "linux")]
-mod linux;
-#[cfg(target_os = "linux")]
 mod seccomp;
 
 pub use paths::SandboxPaths;

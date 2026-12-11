@@ -588,7 +588,7 @@ pub const CATALOGUE: &[Rule] = &[
     Rule {
         id: "egress.drift",
         title: "egress drift",
-        category: "egress",
+        category: "出站",
         severity: Severity::Info,
         trigger: "a destination outside the learned egress baseline (only with alert = \"all\")",
         suppresses: &[],
@@ -602,7 +602,7 @@ pub const CATALOGUE: &[Rule] = &[
     Rule {
         id: "egress.policy_violation",
         title: "egress policy violation",
-        category: "egress",
+        category: "出站",
         severity: Severity::High,
         trigger: "an observed destination is blocked by the loaded policy, or with alert = \"all\" falls outside it (warning only)",
         suppresses: &["egress.drift"],

@@ -66,37 +66,37 @@ const fn on(tab: Tab, name: &'static str, key: char) -> Command {
 /// Every command, in the order an empty query lists them: the current tab's
 /// own first (see [`matches`]), then these.
 pub const COMMANDS: &[Command] = &[
-    global("go to dashboard", '1'),
-    global("go to connections", '2'),
-    global("go to interfaces", '3'),
-    global("go to packets", '4'),
-    global("go to stats", '5'),
-    global("go to topology", '6'),
-    global("go to timeline", '7'),
-    global("go to processes", '8'),
-    global("go to diagnose", '9'),
-    global("go to egress", '0'),
+    global("转到仪表盘", '1'),
+    global("转到连接", '2'),
+    global("转到接口", '3'),
+    global("转到数据包", '4'),
+    global("转到统计", '5'),
+    global("转到拓扑", '6'),
+    global("转到时间线", '7'),
+    global("转到进程", '8'),
+    global("转到诊断", '9'),
+    global("转到出站", '0'),
     global("view: lite", 'L'),
     global("view: next (full, lite, dense)", 'V'),
     global("pause or resume collection", 'p'),
-    global("refresh all data now", 'r'),
+    global("立即刷新所有数据", 'r'),
     global("settings: theme, refresh rate, interface", ','),
-    global("help: every key", '?'),
+    global("帮助：全部按键", '?'),
     global("recorder: arm or disarm", 'R'),
     global("recorder: freeze the incident window", 'F'),
     global("recorder: export the incident bundle", 'E'),
     global("geo: show or hide locations", 'g'),
     global("memory: sizes of the bounded collections", 'M'),
-    global("quit", 'q'),
+    global("退出", 'q'),
     on(Tab::Dashboard, "scale: linear or log", 't'),
     on(Tab::Dashboard, "fold or unfold every group", 'z'),
-    on(Tab::Connections, "sort by column", 's'),
+    on(Tab::Connections, "按列排序", 's'),
     on(Tab::Connections, "filter by text", '/'),
     on(Tab::Connections, "show: next state filter", 'f'),
     on(Tab::Connections, "group: next grouping", 'G'),
     on(Tab::Connections, "fold or unfold every group", 'z'),
     on(Tab::Connections, "traceroute to the selected remote", 'T'),
-    on(Tab::Interfaces, "sort by column", 's'),
+    on(Tab::Interfaces, "按列排序", 's'),
     on(Tab::Interfaces, "show: next interface filter", 'f'),
     on(Tab::Packets, "filter packets", '/'),
     on(Tab::Packets, "capture: start or stop", 'c'),
@@ -113,8 +113,8 @@ pub const COMMANDS: &[Command] = &[
     on(Tab::Topology, "traceroute to the selected remote", 'T'),
     on(Tab::Timeline, "filter: next event filter", 'f'),
     on(Tab::Timeline, "range: next time window", 't'),
-    on(Tab::Processes, "sort by column", 's'),
-    on(Tab::Processes, "export the table as csv", 'e'),
+    on(Tab::Processes, "按列排序", 's'),
+    on(Tab::Processes, "导出表格为 CSV", 'e'),
     on(Tab::Diagnose, "coverage: which checks are running", 'c'),
     on(Tab::Diagnose, "report: open the incident report", 'o'),
     on(Tab::Diagnose, "report: export", 'e'),
@@ -312,7 +312,7 @@ pub fn render(f: &mut Frame, app: &App, area: Rect) {
         Paragraph::new(Line::from(widgets::hint_spans(
             t,
             &[
-                widgets::hint("↑↓", "select"),
+                widgets::hint("↑↓", "选择"),
                 widgets::hint("↵", "run"),
                 widgets::hint("esc", "close"),
             ],
@@ -344,7 +344,7 @@ mod tests {
         assert!(found
             .iter()
             .all(|c| c.tab.is_none_or(|t| t == Tab::Packets)));
-        assert!(found.iter().any(|c| c.name == "quit"));
+        assert!(found.iter().any(|c| c.name == "退出"));
     }
 
     #[test]
@@ -358,7 +358,7 @@ mod tests {
     fn enter_runs_the_selected_command_and_escape_runs_nothing() {
         let mut state = PaletteState::default();
         state.open();
-        for c in "go to stats".chars() {
+        for c in "转到统计".chars() {
             assert!(matches!(
                 handle_key(&mut state, Tab::Dashboard, KeyCode::Char(c)),
                 Outcome::Stay

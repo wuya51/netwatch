@@ -108,7 +108,7 @@ pub fn install_panic_hook() {
                 target: "netwatch::panic",
                 thread = name,
                 panic = %sanitize::display(&report),
-                "a thread panicked"
+                "线程崩溃"
             );
             if !is_fatal(thread.id() == tui) {
                 let _ = BACKGROUND_PANIC.set(format!(

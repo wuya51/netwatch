@@ -134,7 +134,7 @@ pub fn flatten<'a, R, C>(groups: &'a [Group<R, C>], fold: &FoldState) -> Vec<Row
 /// collapsed names. The distinction matters because groups appear and vanish
 /// while you are looking at the screen: with a plain collapsed-set, a process
 /// that starts talking *after* you collapsed everything would arrive expanded,
-/// and "fold all" would quietly come undone one row at a time. Here a new
+/// and "全部折叠" would quietly come undone one row at a time. Here a new
 /// group inherits the default, so the screen stays as the user arranged it.
 ///
 /// It also makes fold-all and expand-all exact rather than best-effort — they

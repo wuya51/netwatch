@@ -109,7 +109,7 @@ pub fn spark(buf: &mut Buffer, x: u16, y: u16, w: u16, samples: &[u64], max: u64
 
 /// A flat baseline for a series that is present but not moving — an idle or
 /// down interface, a `TIME_WAIT` row. Drawing nothing would read as "no such
-/// interface"; a flat line reads as "nothing happening", which is the truth.
+/// interface"; a flat line reads as "暂无活动", which is the truth.
 pub fn baseline(buf: &mut Buffer, x: u16, y: u16, w: u16, color: Color) {
     for i in 0..w {
         let cell = &mut buf[(x + i, y)];

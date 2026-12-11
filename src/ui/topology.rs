@@ -14,7 +14,7 @@ use ratatui::{
 pub fn render(f: &mut Frame, app: &App, area: Rect) {
     // The graph needs GRAPH_MIN_W columns for its two side columns and the
     // router and ISP boxes between them. Under that it used to keep its
-    // fourteen rows to say "Terminal too small for graph view", and left the
+    // fourteen rows to say "终端太小，无法显示图表", and left the
     // hop table — which draws at any width — one row of data. A panel that
     // cannot draw gives its rows to the one that can.
     let graph_fits = area.width >= GRAPH_MIN_W + 2 && area.height >= 3 + 10 + 5 + 3;
@@ -709,13 +709,13 @@ fn connection_text(
         // rather than a wait.
         Connection::Unknown if !third_party_probes => (
             ConnState::Unknown,
-            "not measured".to_string(),
+            "未测量".to_string(),
             crate::collectors::health::PROBES_OFF.to_string(),
         ),
         Connection::Unknown => (
             ConnState::Unknown,
             "checking".to_string(),
-            "waiting for the internet probe".to_string(),
+            "等待互联网探测".to_string(),
         ),
     }
 }
@@ -819,7 +819,7 @@ fn render_hop_detail(f: &mut Frame, app: &App, area: Rect, graph_hidden: bool) {
         };
         f.render_widget(
             Paragraph::new(Line::from(Span::styled(
-                "Press T to run traceroute against the gateway/selected remote.",
+                "按 T 对网关/选中的远程主机进行路由追踪。",
                 Style::default().fg(t.text_muted),
             ))),
             msg_area,
@@ -1066,7 +1066,7 @@ mod tests {
             connection_text(Connection::Unknown, false, now()),
             (
                 ConnState::Unknown,
-                "not measured".into(),
+                "未测量".into(),
                 "third_party_probes is off".into()
             )
         );

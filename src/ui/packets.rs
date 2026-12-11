@@ -467,11 +467,11 @@ fn ntp_mode_label(mode: u8) -> &'static str {
     match mode {
         1 => "Symmetric Active",
         2 => "Symmetric Passive",
-        3 => "Client",
-        4 => "Server",
+        3 => "客户端",
+        4 => "服务端",
         5 => "Broadcast",
-        6 => "Control",
-        _ => "Unknown",
+        6 => "控制",
+        _ => "未知",
     }
 }
 
@@ -1619,9 +1619,9 @@ fn render_stream_view(f: &mut Frame, app: &App, area: Rect) {
         StreamDirectionFilter::BtoA => "[←] B→A",
     };
     let mode_label = if app.ui.stream_hex_mode {
-        "Hex"
+        "十六进制"
     } else {
-        "Text"
+        "文本"
     };
     let stream_has_decrypted = stream.segments.iter().any(|s| s.decrypted.is_some());
     let mut header_spans = vec![
@@ -1807,7 +1807,7 @@ fn render_footer(f: &mut Frame, app: &App, area: Rect) {
     } else {
         // `c` / `/` / `s` / `x` are advertised in the capture strip directly
         // above; repeating them here would spend the row twice on one keymap.
-        let mut v = vec![hint("n", "next expert"), hint("i", "iface")];
+        let mut v = vec![hint("n", "下一个专家提示"), hint("i", "iface")];
         v.push(hint(
             "f",
             if app.ui.packet_follow {

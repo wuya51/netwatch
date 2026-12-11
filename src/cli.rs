@@ -52,19 +52,19 @@ const OPTIONS: &[(&str, bool, &str)] = &[
         "Experimental: allow an http:// remote URL",
     ),
     ("--view", true, "full, lite, or dense"),
-    ("--lite", false, "Start in Lite view"),
-    ("--demo", false, "Replay the Diagnose demo"),
-    ("--no-sandbox", false, "Disable sandbox"),
-    ("--sandbox-strict", false, "Require sandbox enforcement"),
+    ("--lite", false, "以精简视图启动"),
+    ("--demo", false, "重放诊断演示"),
+    ("--no-sandbox", false, "禁用沙箱"),
+    ("--sandbox-strict", false, "要求强制沙箱"),
     ("--metrics", false, "Daemon metrics on 127.0.0.1:9464"),
-    ("--metrics-addr", true, "Daemon metrics address"),
+    ("--metrics-addr", true, "守护进程指标地址"),
     ("--flow-log", true, "Experimental: daemon connection log"),
     (
         "--flow-log-dir",
         true,
         "Experimental: directory for the connection log",
     ),
-    ("--daemon", false, "Headless mode (alias: --headless)"),
+    ("--daemon", false, "无界面模式（别名：--headless）"),
 ];
 /// What `--api-key` prints on stderr. Names the replacement and why, and it is a
 /// constant so that it cannot pick up the key. The flag stays accepted through 1.x,
@@ -430,7 +430,7 @@ mod tests {
 
         // The subcommands the parser routes on, which are not in OPTIONS.
         for sub in [
-            "daemon", "doctor", "diagnose", "uptime", "geoip", "resolver",
+            "daemon", "doctor", "诊断", "uptime", "geoip", "resolver",
         ] {
             for (what, text) in [("bash", BASH), ("zsh", ZSH), ("fish", FISH), ("man", MAN)] {
                 assert!(text.contains(sub), "{what} is missing the {sub} subcommand");

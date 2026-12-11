@@ -1593,7 +1593,7 @@ fn summary_line(ep: &Episode, path: &Path) -> String {
         (ep.duration_secs() / 60.0).round() as u64,
         ep.frames.len(),
         if keys.is_empty() {
-            "no issues".to_string()
+            "无问题".to_string()
         } else {
             display_owned(keys.join(", "))
         },
@@ -2204,7 +2204,7 @@ mod tests {
         let s = incident();
         let ep = &s.finished[0];
         let mut json = serde_json::to_value(ep).unwrap();
-        let thresholds = json["settings"]["thresholds"].as_object_mut().unwrap();
+        let thresholds = json["设置"]["thresholds"].as_object_mut().unwrap();
         assert!(thresholds.remove("wifi_retry_pct").is_some());
         assert!(thresholds.remove("dns_tc_pct").is_some());
         // The σ floor arrived in 0.34, in the thresholds and in the

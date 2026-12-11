@@ -3578,7 +3578,7 @@ mod tests {
         assert!(!matches!(v, Verdict::Issues { .. }), "{v:?}");
         assert_eq!(v.count(), 0);
         // The line must not deny the finding the tab lists beside it.
-        assert!(v.line().starts_with("no visible issues"), "{}", v.line());
+        assert!(v.line().starts_with("无可见问题"), "{}", v.line());
 
         // An Issue beside it is what the verdict counts and leads with.
         let mut both = rerouted(2.0);
