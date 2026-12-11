@@ -63,6 +63,10 @@ __pycache__/
 !/docs/media/gui-packets.png
 !/docs/media/gui-egress-light.png
 
+# 官网下载的运行库安装包：仅用于本地打包，不进源码库
+/installer-npcap.exe
+/installer-vcredist.exe
+
 # Windows 本地构建/翻译过程产生的临时文件
 *.log
 /npcap-sdk/

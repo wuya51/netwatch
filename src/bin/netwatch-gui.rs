@@ -2273,7 +2273,9 @@ impl NetwatchGui {
                     (Some(p), Some(pid)) => format!("{p} ({pid})"),
                     (Some(p), None) => p.clone(),
                     (None, Some(pid)) => format!("未知 ({pid})"),
-                    (None, None) => "未知".into(),
+                    // PID 0 的内核无主行是已关闭 socket 的 TIME_WAIT 残留，
+                    // 写「未知」容易被误读成抓包漏抓或进程隐藏。
+                    (None, None) => "系统残留 (TIME_WAIT)".into(),
                 };
                 vec![
                     txt(c.protocol.clone()),
@@ -2318,17 +2320,23 @@ impl NetwatchGui {
         let mut index: std::collections::HashMap<(String, Option<u32>), usize> =
             std::collections::HashMap::new();
         for c in &conns {
+            // 无 PID 的内核无主行（TIME_WAIT 残留）按固定名称匹配过滤，
+            // 否则输入「系统残留」会找不到这组连接。
+            let effective = c.process.clone().unwrap_or_else(|| {
+                if c.pid.is_none() {
+                    "系统残留 (TIME_WAIT)".into()
+                } else {
+                    "未知".into()
+                }
+            });
             if !f.is_empty()
                 && !c.remote_addr.to_lowercase().contains(&f)
                 && !c.local_addr.to_lowercase().contains(&f)
-                && !c.process.as_deref().unwrap_or("").to_lowercase().contains(&f)
+                && !effective.to_lowercase().contains(&f)
             {
                 continue;
             }
-            let key = (
-                c.process.clone().unwrap_or_else(|| "未知".into()),
-                c.pid,
-            );
+            let key = (effective, c.pid);
             if let Some(&i) = index.get(&key) {
                 groups[i].1.push(c.clone());
             } else {
@@ -2363,11 +2371,11 @@ impl NetwatchGui {
                 }
                 for (key, rows) in &groups {
                     let open = self.expanded_conn.contains(key);
-                    let pid = key
-                        .1
-                        .map(|p| p.to_string())
-                        .unwrap_or_else(|| "—".into());
-                    let label = format!("{} ({})", key.0, pid);
+                    let label = match key.1 {
+                        Some(pid) => format!("{} ({pid})", key.0),
+                        // 系统残留行没有 PID，直接显示组名，不再补一个空洞的 (—)。
+                        None => key.0.clone(),
+                    };
                     let n = rows.len();
                     let established = rows
                         .iter()
