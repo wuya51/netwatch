@@ -63,7 +63,10 @@ __pycache__/
 !/docs/media/gui-packets.png
 !/docs/media/gui-egress-light.png
 
-# 官网下载的运行库安装包：仅用于本地打包，不进源码库
+# 本机专用打包脚本与官网运行库：写死本机路径，别人用不上，不进公共仓库
+/build-win.ps1
+/build-gui.ps1
+/installer/
 /installer-npcap.exe
 /installer-vcredist.exe
 

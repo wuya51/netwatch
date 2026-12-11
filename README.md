@@ -24,20 +24,11 @@
 - **`Netwatch-Setup-1.1.6.exe`**（推荐）：一键安装，自动配置 VC++ 运行库与 Npcap 抓包驱动，创建桌面快捷方式和开始菜单项
 - `SHA256-Setup.txt`：安装包校验值
 
-安装包使用 NSIS 制作，源码见 `installer/netwatch-setup.nsi`。Npcap 免费版需在安装过程中弹出的向导里点「安装」，无法完全静默。
+Npcap 免费版需在安装过程中弹出的向导里点「安装」，无法完全静默。
 
 ## 使用说明
 
 完整中文说明见 [使用说明.md](使用说明.md)，包括启动方式、十个标签页、命令行模式、压测门槛和版本信息。
-
-## 源码构建
-
-```powershell
-.\build-win.ps1     # 构建 netwatch.exe
-.\build-gui.ps1     # 构建 netwatch-gui.exe
-```
-
-需要 Rust MSVC 工具链、Windows SDK 与 Npcap SDK。图标资源在 `resources/`。
 
 ## 许可
 
