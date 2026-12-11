@@ -2,7 +2,7 @@
 
 原生 GUI + TUI 的 Windows 中文网络诊断工具：实时连接、接口流量、抓包解码、拓扑、时间线和出站监控。
 
-- 当前版本：**1.1.4**
+- 当前版本：**1.1.5**
 - 作者：**wuya51**
 - 基于 [matthart1983/netwatch](https://github.com/matthart1983/netwatch) 二次开发，MIT 许可
 - 本仓库只保留 Windows 源码与中文界面

@@ -3143,7 +3143,72 @@ impl NetwatchGui {
     }
 }
 
-fn main() -> eframe::Result<()> {
+// ─────────────────────────── 启动错误可见化 ───────────────────────────
+// windows_subsystem = "windows" 没有控制台；过去任何启动失败都只表现为「双击闪退」。
+// 这里把 panic 与 eframe 初始化失败都弹窗，并写一份日志，便于在没有控制台时排查。
+#[cfg(target_os = "windows")]
+mod startup_diag {
+    #![allow(unsafe_code)] // 调用 Win32 MessageBoxW 需要 FFI
+    use std::ffi::{c_void, OsStr};
+    use std::os::windows::ffi::OsStrExt;
+
+    const MB_OK: u32 = 0x0000_0000;
+    const MB_ICONERROR: u32 = 0x0000_0010;
+    const MB_SETFOREGROUND: u32 = 0x0001_0000;
+
+    unsafe extern "system" {
+        fn MessageBoxW(
+            hwnd: *mut c_void,
+            text: *const u16,
+            caption: *const u16,
+            flags: u32,
+        ) -> i32;
+    }
+
+    fn wide(s: &str) -> Vec<u16> {
+        OsStr::new(s)
+            .encode_wide()
+            .chain(std::iter::once(0))
+            .collect()
+    }
+
+    pub fn show(title: &str, body: &str) {
+        let t = wide(title);
+        let b = wide(body);
+        unsafe {
+            MessageBoxW(
+                std::ptr::null_mut(),
+                b.as_ptr(),
+                t.as_ptr(),
+                MB_OK | MB_ICONERROR | MB_SETFOREGROUND,
+            );
+        }
+    }
+
+    /// 必须在 eframe 初始化之前安装，否则 OpenGL 创建失败时只会静默退出。
+    pub fn install() {
+        let log_path = std::env::current_exe()
+            .ok()
+            .and_then(|p| p.parent().map(|d| d.join("netwatch-error.log")));
+        std::panic::set_hook(Box::new(move |info| {
+            let detail = info.to_string();
+            if let Some(ref path) = log_path {
+                let _ = std::fs::write(path, format!("Netwatch panic:\n{detail}\n"));
+            }
+            show(
+                "Netwatch 启动失败",
+                &format!(
+                    "程序遇到错误，无法继续运行。\n\n{detail}\n\n详情已写入 netwatch-error.log。"
+                ),
+            );
+        }));
+    }
+}
+
+fn main() {
+    #[cfg(target_os = "windows")]
+    startup_diag::install();
+
     // 可选启动参数（不影响正常双击）：--tab=N 指定初始标签，--light 以浅色主题启动，
     // 便于对照检查两套主题下的配色与折叠行观感。
     let args: Vec<String> = std::env::args().collect();
@@ -3160,7 +3225,7 @@ fn main() -> eframe::Result<()> {
             .with_min_inner_size([900.0, 560.0]),
         ..Default::default()
     };
-    eframe::run_native(
+    let result = eframe::run_native(
         "Netwatch 网络监控",
         options,
         Box::new(move |cc| {
@@ -3174,5 +3239,29 @@ fn main() -> eframe::Result<()> {
             }
             Ok(Box::new(gui))
         }),
-    )
+    );
+
+    if let Err(e) = result {
+        let detail = format!("{e}");
+        #[cfg(target_os = "windows")]
+        {
+            if let Ok(mut path) = std::env::current_exe() {
+                path.set_file_name("netwatch-error.log");
+                let _ = std::fs::write(
+                    &path,
+                    format!("Netwatch 图形界面初始化失败:\n{detail}\n"),
+                );
+            }
+            startup_diag::show(
+                "Netwatch 启动失败",
+                &format!(
+                    "图形界面初始化失败，通常是显卡驱动或 OpenGL 不可用。\n\n{detail}\n\n\
+                     请尝试：更新显卡驱动、开启硬件加速，或不要在远程桌面/虚拟机中运行。\
+                     详情已写入 netwatch-error.log。"
+                ),
+            );
+        }
+        #[cfg(not(target_os = "windows"))]
+        eprintln!("Netwatch 图形界面初始化失败: {detail}");
+    }
 }
