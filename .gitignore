@@ -28,6 +28,39 @@ packaging/winget/generated/
 # Python bytecode from the lab scripts
 __pycache__/
 
+# 安装包只在 GitHub Releases 发布，不进源码库
+/dist/
+
+# 仓库只保留 Windows 源码、中文说明与四张预览图；其余上游材料不纳入
+/.config/
+/.github/
+/completions/
+/examples/
+/fuzz/
+/ml/
+/packaging/
+/schemas/
+/scripts/
+/BACKLOG.md
+/CHANGELOG.md
+/CONTRIBUTING.md
+/SECURITY.md
+/STABILITY.md
+/deny.toml
+/flake.lock
+/flake.nix
+/package.nix
+/add_wt_profile.py
+/make_icon.py
+/make_shortcut*.py
+/docs/*
+!/docs/media/
+/docs/media/*
+!/docs/media/gui-dashboard.png
+!/docs/media/gui-topology.png
+!/docs/media/gui-packets.png
+!/docs/media/gui-egress-light.png
+
 # Windows 本地构建/翻译过程产生的临时文件
 *.log
 /npcap-sdk/

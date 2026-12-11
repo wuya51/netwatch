@@ -59,6 +59,8 @@ struct NetMeta {
     conn_detail: String,
     isp_ip: String,
     isp_rtt: String,
+    /// 目标在首跳就应答：不存在第二跳，ISP 框改显示“目标直达”。
+    isp_direct: bool,
     trace_status: String,
     trace_target: String,
     iface_active: usize,
@@ -792,15 +794,20 @@ fn capture_loop(tx: Sender<Snapshot>, rx: Receiver<GuiCommand>) {
             .as_secs();
 
         // traceroute 结果：ISP 网关框 + hop detail 表
-        let (isp_ip, isp_rtt, trace_status, trace_target, hops) = {
+        let (isp_ip, isp_rtt, isp_direct, trace_status, trace_target, hops) = {
             let locked = app.traceroute_runner.result.lock();
             match locked {
                 Ok(res) => {
                     let hop2 = res.hops.iter().find(|h| h.hop_number == 2);
-                    let isp_ip = hop2
+                    let last_hop = res.hops.last();
+                    // tracert 只有一跳且目标已应答，说明 VPN/代理环境下目标直达；
+                    // 此时不存在“第二跳”，不能显示成无响应，应该显示最后一跳（目标）。
+                    let isp_direct = res.reached == Some(true) && hop2.is_none() && last_hop.is_some();
+                    let chosen = hop2.or(if isp_direct { last_hop } else { None });
+                    let isp_ip = chosen
                         .and_then(|h| h.ip.clone())
                         .unwrap_or_else(|| "—".into());
-                    let isp_rtt = hop2
+                    let isp_rtt = chosen
                         .and_then(|h| h.rtt_ms.iter().filter_map(|x| *x).next())
                         .map(|r| format!("{r:.1}ms"))
                         .unwrap_or_else(|| "—".into());
@@ -852,9 +859,16 @@ fn capture_loop(tx: Sender<Snapshot>, rx: Receiver<GuiCommand>) {
                         Ts::Done => "已完成".to_string(),
                         Ts::Error(e) => format!("失败: {}", clip(e, 22)),
                     };
-                    (isp_ip, isp_rtt, status, res.target.clone(), hops)
+                    (isp_ip, isp_rtt, isp_direct, status, res.target.clone(), hops)
                 }
-                Err(_) => ("—".into(), "—".into(), "未知".into(), "—".into(), Vec::new()),
+                Err(_) => (
+                    "—".into(),
+                    "—".into(),
+                    false,
+                    "未知".into(),
+                    "—".into(),
+                    Vec::new(),
+                ),
             }
         };
 
@@ -902,6 +916,7 @@ fn capture_loop(tx: Sender<Snapshot>, rx: Receiver<GuiCommand>) {
             conn_detail,
             isp_ip,
             isp_rtt,
+            isp_direct,
             trace_status,
             trace_target,
             iface_active: interfaces.iter().filter(|i| i.active).count(),
@@ -2635,11 +2650,13 @@ impl NetwatchGui {
         // ── 横向链路：本机 → 网关 → ISP → 互联网，四节点等宽、整宽居中 ──
         let mut want_trace = false;
         let mut want_clear = false;
-        // 链路标注必须短到能放进 44px 的连线里；无 RTT 时给明确含义而不是“—”。
+        // 链路标注必须短到能放进连线里；无 RTT 时给明确含义而不是“—”。
         let isp_link_label = if net.trace_status == "追踪中" {
             "追踪中".to_string()
         } else if net.isp_rtt != "—" && !net.isp_rtt.is_empty() {
             net.isp_rtt.clone()
+        } else if net.isp_direct {
+            "直达".to_string()
         } else {
             "第二跳".to_string()
         };
@@ -2676,8 +2693,16 @@ impl NetwatchGui {
                         node_w,
                     );
                     topo_link(ui, t, &isp_link_label, gap);
-                    // ISP 第二跳
-                    let isp_addr = if have_trace && net.isp_ip != "—" {
+                    // 目标首跳直达时没有第二跳，节点改成“远程目标”而不是“无响应”。
+                    let isp_title = if net.isp_direct { "远程目标" } else { "ISP 网关" };
+                    let isp_subtitle = if net.isp_direct {
+                        "目标 1 跳直达"
+                    } else {
+                        "isp gateway / hop 2"
+                    };
+                    let isp_addr = if net.isp_direct {
+                        net.isp_ip.clone()
+                    } else if have_trace && net.isp_ip != "—" {
                         net.isp_ip.clone()
                     } else if net.trace_status == "追踪中" {
                         "追踪中…".into()
@@ -2687,9 +2712,9 @@ impl NetwatchGui {
                         "未追踪".into()
                     };
                     topo_node(
-                        ui, t, "ISP 网关", "isp gateway / hop 2",
+                        ui, t, isp_title, isp_subtitle,
                         &[
-                            ("地址".into(), isp_addr, if have_trace { t.text } else { t.muted }),
+                            ("地址".into(), isp_addr, if net.isp_direct { t.ok } else if have_trace { t.text } else { t.muted }),
                             ("RTT".into(), net.isp_rtt.clone(), t.tx),
                             ("目标".into(), net.trace_target.clone(), t.muted),
                         ],
