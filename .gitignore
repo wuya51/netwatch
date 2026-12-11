@@ -32,6 +32,8 @@ __pycache__/
 /dist/
 
 # 仓库只保留 Windows 源码、中文说明与四张预览图；其余上游材料不纳入
+/screenshots/
+/resources/netwatch.res
 /.config/
 /.github/
 /completions/
