@@ -2643,7 +2643,7 @@ impl NetwatchGui {
         } else {
             "第二跳".to_string()
         };
-        let peer_link_label = format!("{} 点", peers.len());
+        let peer_link_label = format!("{} 端点", peers.len());
         egui::Frame::new()
             .fill(t.surface)
             .stroke(egui::Stroke::new(1.0_f32, t.border))
@@ -2651,7 +2651,8 @@ impl NetwatchGui {
             .inner_margin(egui::Margin::symmetric(12, 10))
             .show(ui, |ui| {
                 let avail = ui.available_width();
-                let gap = 44.0_f32;
+                // 留出足够宽度让“22 端点”这类链路标注完整显示，不截断成难懂的缩写。
+                let gap = 58.0_f32;
                 let node_w = ((avail - 3.0 * gap) / 4.0).max(120.0);
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing = egui::vec2(0.0, 0.0);
