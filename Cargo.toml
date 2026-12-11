@@ -48,7 +48,7 @@ required-features = ["gui"]
 # --- Native GUI (egui/eframe) ---
 # eframe default features pull in wgpu + wayland on Linux. On Windows we use
 # the glow (OpenGL) backend only: smaller binary, lower idle memory than wgpu.
-eframe = { version = "0.31", optional = true, default-features = false, features = ["glow", "default_fonts"] }
+eframe = { version = "0.37", optional = true, default-features = false, features = ["glow", "default_fonts"] }
 egui = { version = "0.31", optional = true }
 
 # Default features off: 0.30's add the calendar widget and the `line!` and
