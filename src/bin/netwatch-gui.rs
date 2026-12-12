@@ -1484,48 +1484,40 @@ fn topo_node(
     }
 }
 
-/// 节点之间的连线 + 箭头 + 线上标注（如 RTT / 链路类型）。
+/// 节点之间的完整箭头连线：一条不被标注打断的线，数据（RTT / 链路类型）显示在线上方。
 fn topo_link(ui: &mut egui::Ui, t: &Theme, label: &str, width: f32) {
     let (rect, _) = ui.allocate_exact_size(egui::vec2(width, TOPO_NODE_H), egui::Sense::hover());
     let p = ui.painter();
     let y = rect.center().y;
+    // 整段连线一次画完，中间不再被文字背景块切断。
     p.line_segment(
         [
-            egui::Pos2::new(rect.min.x + 2.0, y),
-            egui::Pos2::new(rect.max.x - 8.0, y),
+            egui::Pos2::new(rect.min.x, y),
+            egui::Pos2::new(rect.max.x - 7.0, y),
         ],
         egui::Stroke::new(1.5_f32, t.accent),
     );
-    // 箭头（右向三角），主题自适应
-    let tip = egui::Pos2::new(rect.max.x - 2.0, y);
+    // 箭头（右向三角），主题自适应，尖端贴到下一个节点。
+    let tip = egui::Pos2::new(rect.max.x, y);
     p.add(egui::Shape::convex_polygon(
         vec![
             tip,
-            egui::Pos2::new(tip.x - 8.0, y - 4.0),
-            egui::Pos2::new(tip.x - 8.0, y + 4.0),
+            egui::Pos2::new(tip.x - 9.0, y - 4.5),
+            egui::Pos2::new(tip.x - 9.0, y + 4.5),
         ],
         t.accent,
         egui::Stroke::NONE,
     ));
     if !label.is_empty() {
-        let mid = rect.center();
         let label_font = egui::FontId::new(9.5, egui::FontFamily::Monospace);
-        let label_w = ui
-            .fonts(|f| f.layout_no_wrap(label.to_string(), label_font.clone(), t.muted))
-            .rect
-            .width();
-        let tw = (label_w + 10.0).min(width - 4.0);
-        p.rect_filled(
-            egui::Rect::from_center_size(mid, egui::vec2(tw, 15.0)),
-            egui::CornerRadius::same(4),
-            t.bg,
-        );
+        let max_w = (width - 2.0).max(0.0);
+        // 标注放在箭头上方的空白区，不再用背景块压住线条。
         p.text(
-            mid,
-            egui::Align2::CENTER_CENTER,
-            fit_text(ui, label, label_font.clone(), t.muted, (tw - 8.0).max(0.0)),
+            egui::Pos2::new(rect.center().x, y - 9.0),
+            egui::Align2::CENTER_BOTTOM,
+            fit_text(ui, label, label_font.clone(), t.text, max_w),
             label_font,
-            t.muted,
+            t.text,
         );
     }
 }
