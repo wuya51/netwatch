@@ -1009,7 +1009,12 @@ fn capture_loop(tx: Sender<Snapshot>, rx: Receiver<GuiCommand>) {
                     .lookup(&ip)
                     .unwrap_or_else(|| ip.clone()),
                 ip: ip.clone(),
-                process: c.process.clone().unwrap_or_default(),
+                // 连接拿不到进程名时给明确名称，避免界面只剩「1× 」看不出是什么。
+                process: c
+                    .process
+                    .clone()
+                    .filter(|s| !s.trim().is_empty())
+                    .unwrap_or_else(|| "系统残留".into()),
                 conn_count: 0,
                 rtt: "—".into(),
                 established: false,
@@ -1019,8 +1024,10 @@ fn capture_loop(tx: Sender<Snapshot>, rx: Receiver<GuiCommand>) {
             if c.state == "ESTABLISHED" {
                 entry.established = true;
             }
-            if entry.process.is_empty() {
-                entry.process = c.process.clone().unwrap_or_default();
+            if entry.process == "系统残留" {
+                if let Some(p) = c.process.clone().filter(|s| !s.trim().is_empty()) {
+                    entry.process = p;
+                }
             }
             if let Some(r) = c.rtt_ms {
                 entry.rtt = format!("{r:.1}ms");
