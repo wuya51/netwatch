@@ -407,6 +407,58 @@ fn configure_fonts(cc: &eframe::CreationContext<'_>) {
     cc.egui_ctx.set_fonts(fonts);
 }
 
+/// 批量结束同名进程的所有 PID。返回 (成功数, 失败数)。
+/// 失败常见于进程已退出或当前权限不足（系统进程需要管理员）。
+#[cfg(target_os = "windows")]
+#[allow(unsafe_code)] // Win32 OpenProcess / TerminateProcess 需要 FFI
+fn terminate_pids(pids: &[u32]) -> (usize, usize) {
+    use windows_sys::Win32::Foundation::CloseHandle;
+    use windows_sys::Win32::System::Threading::{
+        OpenProcess, TerminateProcess, PROCESS_TERMINATE,
+    };
+    let mut ok = 0usize;
+    let mut fail = 0usize;
+    for &pid in pids {
+        unsafe {
+            let h = OpenProcess(PROCESS_TERMINATE, 0, pid);
+            if h.is_null() {
+                fail += 1;
+                continue;
+            }
+            let r = TerminateProcess(h, 1);
+            CloseHandle(h);
+            if r != 0 {
+                ok += 1;
+            } else {
+                fail += 1;
+            }
+        }
+    }
+    (ok, fail)
+}
+
+#[cfg(not(target_os = "windows"))]
+fn terminate_pids(_pids: &[u32]) -> (usize, usize) {
+    (0, 0)
+}
+
+/// 这些系统进程一旦结束会直接破坏系统稳定性，界面上只查看、不提供结束入口。
+fn is_critical_process(name: &str) -> bool {
+    let n = name.to_ascii_lowercase();
+    matches!(
+        n.as_str(),
+        "system"
+            | "registry"
+            | "smss.exe"
+            | "csrss.exe"
+            | "wininit.exe"
+            | "services.exe"
+            | "lsass.exe"
+            | "winlogon.exe"
+            | "fontdrvhost.exe"
+    )
+}
+
 // ─────────────────────────── GUI 状态 ───────────────────────────
 
 enum GuiCommand {
@@ -430,8 +482,16 @@ struct NetwatchGui {
     /// 吞吐历史（最近 90 次采样），用于仪表盘趋势图
     hist_rx: Vec<f64>,
     hist_tx: Vec<f64>,
-    /// 连接页：按 (进程, PID) 分组展开的组
-    expanded_conn: std::collections::HashSet<(String, Option<u32>)>,
+    /// 连接页：按进程名合并的组（展开后按 PID 分子组）
+    expanded_conn: std::collections::HashSet<String>,
+    /// 连接页：进程名下的 PID 子组
+    expanded_conn_pid: std::collections::HashSet<(String, Option<u32>)>,
+    /// 进程页：按进程名合并的组
+    expanded_proc: std::collections::HashSet<String>,
+    /// 右键「结束进程」待确认：(进程名, PID 列表)
+    confirm_kill: Option<(String, Vec<u32>)>,
+    /// 结束进程后的结果提示
+    kill_result: Option<String>,
     /// 出站页：进程树展开的组
     expanded_egress: std::collections::HashSet<String>,
     /// 时间线页：事件过滤（0 全部 1 严重 2 警告 3 连接 4 DNS 5 RTT 6 接口）
@@ -470,6 +530,10 @@ impl NetwatchGui {
             dark_mode: true,
             show_about: false,
             expanded_conn: std::collections::HashSet::new(),
+            expanded_conn_pid: std::collections::HashSet::new(),
+            expanded_proc: std::collections::HashSet::new(),
+            confirm_kill: None,
+            kill_result: None,
             expanded_egress: std::collections::HashSet::new(),
             event_filter: 0,
             hist_rx: Vec::new(),
@@ -821,8 +885,13 @@ fn capture_loop(tx: Sender<Snapshot>, rx: Receiver<GuiCommand>) {
                             format!("{:.0}%", lost as f64 / h.rtt_ms.len() as f64 * 100.0)
                         };
                         let best = valid.iter().copied().fold(f64::INFINITY, f64::min);
+                        // 中间路由器常不回复 ICMP TTL 超时报文：三次探测全丢时
+                        // 给出明确原因，不再把整行留成一排「—」让人误以为漏抓。
+                        let no_reply = !h.rtt_ms.is_empty() && valid.is_empty();
                         let rtt = if best.is_finite() {
                             format!("{best:.1}ms")
+                        } else if no_reply {
+                            "未应答".into()
                         } else {
                             "—".into()
                         };
@@ -839,13 +908,16 @@ fn capture_loop(tx: Sender<Snapshot>, rx: Receiver<GuiCommand>) {
                         };
                         hops.push(HopRow {
                             hop: h.hop_number.to_string(),
-                            // tracert 对私有地址常没有 PTR；有 IP 就用 IP 兜底，不留空。
-                            host: h
-                                .host
-                                .clone()
-                                .filter(|s| !s.trim().is_empty())
-                                .or_else(|| h.ip.clone())
-                                .unwrap_or_else(|| "—".into()),
+                            host: if no_reply {
+                                "未应答（不回复 ICMP）".into()
+                            } else {
+                                // tracert 对私有地址常没有 PTR；有 IP 就用 IP 兜底，不留空。
+                                h.host
+                                    .clone()
+                                    .filter(|s| !s.trim().is_empty())
+                                    .or_else(|| h.ip.clone())
+                                    .unwrap_or_else(|| "—".into())
+                            },
                             ip: h.ip.clone().unwrap_or_else(|| "—".into()),
                             rtt,
                             loss,
@@ -2113,6 +2185,15 @@ impl eframe::App for NetwatchGui {
                     ui.colored_label(t.bad, format!("采集提示：{err}"));
                     ui.add_space(4.0);
                 }
+                if let Some(result) = self.kill_result.clone() {
+                    ui.horizontal(|ui| {
+                        ui.colored_label(t.accent, &result);
+                        if ui.small_button("关闭").clicked() {
+                            self.kill_result = None;
+                        }
+                    });
+                    ui.add_space(4.0);
+                }
                 egui::ScrollArea::vertical()
                     .id_salt("main_scroll")
                     .auto_shrink([false, false])
@@ -2184,6 +2265,66 @@ impl eframe::App for NetwatchGui {
                 });
             if !open || close_clicked {
                 self.show_about = false;
+            }
+        }
+
+        // 右键「结束进程」的二次确认：同名进程的所有 PID 一起结束
+        if let Some((name, pids)) = self.confirm_kill.clone() {
+            let mut decide: Option<bool> = None;
+            egui::Modal::new(egui::Id::new("confirm_kill")).show(ctx, |ui| {
+                    ui.set_width(360.0);
+                    ui.add_space(6.0);
+                    ui.label(
+                        egui::RichText::new("结束进程").size(15.0).strong().color(t.text),
+                    );
+                    ui.add_space(6.0);
+                    ui.label(
+                        egui::RichText::new(format!(
+                            "确定结束 {} 的 {} 个进程吗？",
+                            name,
+                            pids.len()
+                        ))
+                        .size(13.0)
+                        .strong()
+                        .color(t.text),
+                    );
+                    ui.add_space(4.0);
+                    ui.label(
+                        egui::RichText::new(format!(
+                            "PID：{}",
+                            pids.iter()
+                                .map(|p| p.to_string())
+                                .collect::<Vec<_>>()
+                                .join(", ")
+                        ))
+                        .size(11.0)
+                        .color(t.muted),
+                    );
+                    ui.add_space(6.0);
+                    ui.colored_label(
+                        t.warn,
+                        "结束程序会立即丢弃未保存的数据；系统组件可能导致系统不稳定。",
+                    );
+                    ui.add_space(10.0);
+                    ui.horizontal(|ui| {
+                        if ui.button("确认结束").clicked() {
+                            decide = Some(true);
+                        }
+                        if ui.button("取消").clicked() {
+                            decide = Some(false);
+                        }
+                    });
+                    ui.add_space(4.0);
+            });
+            if decide == Some(true) {
+                let (ok, fail) = terminate_pids(&pids);
+                self.kill_result = Some(format!(
+                    "{}：已结束 {} 个，失败 {} 个（进程已退出或权限不足）",
+                    name, ok, fail
+                ));
+                self.confirm_kill = None;
+            } else if decide == Some(false) {
+                self.confirm_kill = None;
             }
         }
     }
@@ -2264,9 +2405,9 @@ impl NetwatchGui {
                 let proc = match (&c.process, c.pid) {
                     (Some(p), Some(pid)) => format!("{p} ({pid})"),
                     (Some(p), None) => p.clone(),
-                    (None, Some(pid)) => format!("未知 ({pid})"),
-                    // PID 0 的内核无主行是已关闭 socket 的 TIME_WAIT 残留，
-                    // 写「未知」容易被误读成抓包漏抓或进程隐藏。
+                    // 有 PID 但拿不到进程名，通常是进程已退出或无权读取；
+                    // 统一写成「系统残留」，不让人误读成抓包漏抓。
+                    (None, Some(pid)) => format!("系统残留 (PID {pid})"),
                     (None, None) => "系统残留 (TIME_WAIT)".into(),
                 };
                 vec![
@@ -2291,7 +2432,7 @@ impl NetwatchGui {
             ui.label(egui::RichText::new("连接明细").size(13.0).strong().color(t.text));
             ui.label(
                 egui::RichText::new(format!(
-                    "共 {} 条连接 · 按进程 (PID) 分组，同一 PID 只占一行，点击展开明细",
+                    "共 {} 条连接 · 按进程名合并，展开后看各 PID 明细；进程名右键结束全部 PID",
                     conns.len()
                 ))
                 .size(11.0)
@@ -2307,40 +2448,34 @@ impl NetwatchGui {
         });
         ui.add_space(6.0);
 
-        // 按 (进程, PID) 分组，与"同一 pid 只显示一个"一致
-        let mut groups: Vec<((String, Option<u32>), Vec<ConnRow>)> = Vec::new();
-        let mut index: std::collections::HashMap<(String, Option<u32>), usize> =
+        // 按进程名合并：同名不同 PID 归到一组，标题显示「(N个)」，
+        // 展开后再按 PID 分小组；无进程名的统一叫「系统残留」，不再出现「未知」。
+        let mut groups: Vec<(String, Vec<ConnRow>)> = Vec::new();
+        let mut index: std::collections::HashMap<String, usize> =
             std::collections::HashMap::new();
         for c in &conns {
-            // 无 PID 的内核无主行（TIME_WAIT 残留）按固定名称匹配过滤，
-            // 否则输入「系统残留」会找不到这组连接。
-            let effective = c.process.clone().unwrap_or_else(|| {
-                if c.pid.is_none() {
-                    "系统残留 (TIME_WAIT)".into()
-                } else {
-                    "未知".into()
-                }
-            });
+            let effective = c
+                .process
+                .clone()
+                .filter(|s| !s.trim().is_empty())
+                .unwrap_or_else(|| "系统残留".into());
+            let pid_text = c.pid.map(|p| p.to_string()).unwrap_or_default();
             if !f.is_empty()
                 && !c.remote_addr.to_lowercase().contains(&f)
                 && !c.local_addr.to_lowercase().contains(&f)
                 && !effective.to_lowercase().contains(&f)
+                && !pid_text.contains(&f)
             {
                 continue;
             }
-            let key = (effective, c.pid);
-            if let Some(&i) = index.get(&key) {
+            if let Some(&i) = index.get(&effective) {
                 groups[i].1.push(c.clone());
             } else {
-                index.insert(key.clone(), groups.len());
-                groups.push((key, vec![c.clone()]));
+                index.insert(effective.clone(), groups.len());
+                groups.push((effective, vec![c.clone()]));
             }
         }
-        groups.sort_by(|a, b| {
-            b.1.len()
-                .cmp(&a.1.len())
-                .then_with(|| a.0 .0.cmp(&b.0 .0))
-        });
+        groups.sort_by(|a, b| b.1.len().cmp(&a.1.len()).then_with(|| a.0.cmp(&b.0)));
 
         let cols = [
             Col::new("协议", 0.7),
@@ -2361,64 +2496,107 @@ impl NetwatchGui {
                     ui.label(egui::RichText::new("没有匹配的连接…").color(t.muted));
                     return;
                 }
-                for (key, rows) in &groups {
-                    let open = self.expanded_conn.contains(key);
-                    let label = match key.1 {
-                        Some(pid) => format!("{} ({pid})", key.0),
-                        // 系统残留行没有 PID，直接显示组名，不再补一个空洞的 (—)。
-                        None => key.0.clone(),
-                    };
+                for (name, rows) in &groups {
+                    let open = self.expanded_conn.contains(name);
+                    let pids: std::collections::BTreeSet<Option<u32>> =
+                        rows.iter().map(|c| c.pid).collect();
+                    let label = format!("{} ({}个)", name, pids.len());
                     let n = rows.len();
                     let established = rows
                         .iter()
                         .filter(|c| c.state.to_uppercase().contains("ESTAB"))
                         .count();
                     let retrans: u32 = rows.iter().map(|c| c.retransmits).sum();
-                    let protos: std::collections::BTreeSet<&str> =
-                        rows.iter().map(|c| c.protocol.as_str()).collect();
                     let right = vec![
                         (format!("{n} 条"), t.text),
                         (format!("已建立 {established}"), t.ok),
                         (format!("重传 {retrans}"), if retrans > 10 { t.bad } else { t.muted }),
-                        (protos.into_iter().collect::<Vec<_>>().join("/"), t.muted),
                     ];
                     let resp = tree_row(ui, t, open, &label, t.text, &right, 4.0);
+                    // 进程名上右键：同名进程的所有 PID 一起结束；
+                    // 「系统残留」没有可结束的 PID，不给这个入口。
+                    if name != "系统残留" {
+                        let kill_pids: Vec<u32> = rows
+                            .iter()
+                            .filter_map(|c| c.pid)
+                            .collect::<std::collections::BTreeSet<_>>()
+                            .into_iter()
+                            .collect();
+                        if !kill_pids.is_empty() {
+                            resp.context_menu(|ui| {
+                                if ui
+                                    .button(format!("结束进程（全部 {} 个 PID）", kill_pids.len()))
+                                    .clicked()
+                                {
+                                    self.confirm_kill = Some((name.clone(), kill_pids.clone()));
+                                    ui.close_menu();
+                                }
+                            });
+                        }
+                    }
                     if resp.clicked() {
                         if open {
-                            self.expanded_conn.remove(key);
+                            self.expanded_conn.remove(name);
                         } else {
-                            self.expanded_conn.insert(key.clone());
+                            self.expanded_conn.insert(name.clone());
                         }
                     }
                     if open {
-                        let drows: Vec<Vec<Cell>> = rows
-                            .iter()
-                            .map(|c| {
-                                vec![
-                                    txt(c.protocol.clone()),
-                                    num(c.local_addr.clone()),
-                                    num(c.remote_addr.clone()),
-                                    tint(
-                                        txt(c.state.clone()),
-                                        if c.state.to_uppercase().contains("ESTAB") {
-                                            t.ok
-                                        } else {
-                                            t.muted
-                                        },
-                                    ),
-                                    txt(c.app_protocol.clone()),
-                                    tint(
-                                        num(c.retransmits.to_string()),
-                                        if c.retransmits > 10 { t.bad } else { t.muted },
-                                    ),
-                                    num(c
-                                        .rtt_ms
-                                        .map(|r| format!("{r:.1}"))
-                                        .unwrap_or_default()),
-                                ]
-                            })
-                            .collect();
-                        indented_table(ui, t, &cols, &drows, "");
+                        // 第二层：同一进程名的各个 PID
+                        for pid in &pids {
+                            let prows: Vec<&ConnRow> =
+                                rows.iter().filter(|c| c.pid == *pid).collect();
+                            let pkey = (name.clone(), *pid);
+                            let popen = self.expanded_conn_pid.contains(&pkey);
+                            let plabel = match pid {
+                                Some(p) => format!("PID {p} · {} 条", prows.len()),
+                                None => format!("无 PID · {} 条", prows.len()),
+                            };
+                            let pest = prows
+                                .iter()
+                                .filter(|c| c.state.to_uppercase().contains("ESTAB"))
+                                .count();
+                            let pretrans: u32 = prows.iter().map(|c| c.retransmits).sum();
+                            let pright = vec![
+                                (format!("已建立 {pest}"), t.ok),
+                                (format!("重传 {pretrans}"), if pretrans > 10 { t.bad } else { t.muted }),
+                            ];
+                            let presp = tree_row(ui, t, popen, &plabel, t.muted, &pright, 20.0);
+                            if presp.clicked() {
+                                if popen {
+                                    self.expanded_conn_pid.remove(&pkey);
+                                } else {
+                                    self.expanded_conn_pid.insert(pkey);
+                                }
+                            }
+                            if popen {
+                                let drows: Vec<Vec<Cell>> = prows
+                                    .iter()
+                                    .map(|c| {
+                                        vec![
+                                            txt(c.protocol.clone()),
+                                            num(c.local_addr.clone()),
+                                            num(c.remote_addr.clone()),
+                                            tint(
+                                                txt(c.state.clone()),
+                                                if c.state.to_uppercase().contains("ESTAB") {
+                                                    t.ok
+                                                } else {
+                                                    t.muted
+                                                },
+                                            ),
+                                            txt(c.app_protocol.clone()),
+                                            tint(
+                                                num(c.retransmits.to_string()),
+                                                if c.retransmits > 10 { t.bad } else { t.muted },
+                                            ),
+                                            num(c.rtt_ms.map(|r| format!("{r:.1}")).unwrap_or_default()),
+                                        ]
+                                    })
+                                    .collect();
+                                indented_table(ui, t, &cols, &drows, "");
+                            }
+                        }
                     }
                 }
             });
@@ -2806,7 +2984,19 @@ impl NetwatchGui {
             t,
             "跃点明细",
             &format!("目标 {}  ·  {} 跳  ·  {}", net.trace_target, hops.len(), net.trace_status),
-            |ui| table(ui, t, &hcols, &hrows, empty),
+            |ui| {
+                if hops.iter().any(|h| h.rtt == "未应答") {
+                    ui.label(
+                        egui::RichText::new(
+                            "「未应答」= 该跳路由器不回复 ICMP 超时报文，属正常现象，不代表链路中断。",
+                        )
+                        .size(11.0)
+                        .color(t.muted),
+                    );
+                    ui.add_space(4.0);
+                }
+                table(ui, t, &hcols, &hrows, empty)
+            },
         );
 
         section(
@@ -2959,7 +3149,37 @@ impl NetwatchGui {
 
     fn render_processes(&mut self, ui: &mut egui::Ui, t: &Theme) {
         let procs = self.snap.processes.clone();
-        section(ui, t, "进程带宽", "按接收速率排序 · 需要连接归因", |_| {});
+        section(
+            ui,
+            t,
+            "进程带宽",
+            "同名进程合并 · 右键进程名可结束该进程全部 PID",
+            |_| {},
+        );
+
+        let mut ranked = procs;
+        ranked.sort_by(|a, b| {
+            b.rx_rate
+                .partial_cmp(&a.rx_rate)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
+        let mut groups: Vec<(String, Vec<ProcRow>)> = Vec::new();
+        let mut index: std::collections::HashMap<String, usize> =
+            std::collections::HashMap::new();
+        for p in ranked {
+            let name = if p.name.trim().is_empty() {
+                "未知进程".to_string()
+            } else {
+                p.name.clone()
+            };
+            if let Some(&i) = index.get(&name) {
+                groups[i].1.push(p);
+            } else {
+                index.insert(name.clone(), groups.len());
+                groups.push((name, vec![p]));
+            }
+        }
+
         let cols = [
             Col::new("进程", 2.6),
             Col::new("PID", 0.8).right(),
@@ -2968,20 +3188,77 @@ impl NetwatchGui {
             Col::new("连接数", 0.9).right(),
             Col::new("RTT(ms)", 1.0).right(),
         ];
-        let rows: Vec<Vec<Cell>> = procs
-            .iter()
-            .map(|p| {
-                vec![
-                    txt(p.name.clone()),
-                    num(p.pid.clone()),
-                    tint(num(format_rate(p.rx_rate)), t.rx),
-                    tint(num(format_rate(p.tx_rate)), t.tx),
-                    num(p.connections.to_string()),
-                    num(p.rtt_ms.map(|r| format!("{r:.1}")).unwrap_or_default()),
-                ]
-            })
-            .collect();
-        table(ui, t, &cols, &rows, "暂无进程带宽数据…");
+        egui::Frame::new()
+            .fill(t.surface)
+            .stroke(egui::Stroke::new(1.0_f32, t.border))
+            .corner_radius(6.0)
+            .inner_margin(egui::Margin::symmetric(6, 4))
+            .show(ui, |ui| {
+                if groups.is_empty() {
+                    ui.label(egui::RichText::new("暂无进程带宽数据…").color(t.muted));
+                    return;
+                }
+                for (name, rows) in &groups {
+                    let open = self.expanded_proc.contains(name);
+                    let pids: Vec<u32> = rows
+                        .iter()
+                        .filter_map(|p| p.pid.parse::<u32>().ok())
+                        .collect::<std::collections::BTreeSet<_>>()
+                        .into_iter()
+                        .collect();
+                    let count = if pids.is_empty() { rows.len() } else { pids.len() };
+                    let label = format!("{} ({}个)", name, count);
+                    let total_rx: f64 = rows.iter().map(|p| p.rx_rate).sum();
+                    let total_tx: f64 = rows.iter().map(|p| p.tx_rate).sum();
+                    let pid_text = if pids.is_empty() {
+                        "无 PID".to_string()
+                    } else {
+                        format!("{} PID", pids.len())
+                    };
+                    let right = vec![
+                        (pid_text, t.text),
+                        (format!("收 {}", format_rate(total_rx)), t.rx),
+                        (format!("发 {}", format_rate(total_tx)), t.tx),
+                    ];
+                    let resp = tree_row(ui, t, open, &label, t.text, &right, 4.0);
+                    // 关键系统进程只查看不结束，避免误操作把系统搞崩。
+                    if !is_critical_process(name) && !pids.is_empty() {
+                        let kill_pids = pids.clone();
+                        resp.context_menu(|ui| {
+                            if ui
+                                .button(format!("结束进程（全部 {} 个 PID）", kill_pids.len()))
+                                .clicked()
+                            {
+                                self.confirm_kill = Some((name.clone(), kill_pids.clone()));
+                                ui.close_menu();
+                            }
+                        });
+                    }
+                    if resp.clicked() {
+                        if open {
+                            self.expanded_proc.remove(name);
+                        } else {
+                            self.expanded_proc.insert(name.clone());
+                        }
+                    }
+                    if open {
+                        let drows: Vec<Vec<Cell>> = rows
+                            .iter()
+                            .map(|p| {
+                                vec![
+                                    txt(p.name.clone()),
+                                    num(p.pid.clone()),
+                                    tint(num(format_rate(p.rx_rate)), t.rx),
+                                    tint(num(format_rate(p.tx_rate)), t.tx),
+                                    num(p.connections.to_string()),
+                                    num(p.rtt_ms.map(|r| format!("{r:.1}")).unwrap_or_default()),
+                                ]
+                            })
+                            .collect();
+                        indented_table(ui, t, &cols, &drows, "");
+                    }
+                }
+            });
     }
 
     fn render_diagnose(&mut self, ui: &mut egui::Ui, t: &Theme) {

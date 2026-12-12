@@ -2,7 +2,7 @@
 
 原生 GUI + TUI 的 Windows 中文网络诊断工具：实时连接、接口流量、抓包解码、拓扑、时间线和出站监控。
 
-- 当前版本：**1.1.7**
+- 当前版本：**1.1.8**
 - 作者：**wuya51**
 - 基于 [matthart1983/netwatch](https://github.com/matthart1983/netwatch) 二次开发，MIT 许可
 - 本仓库只保留 Windows 源码与中文界面
@@ -21,7 +21,7 @@
 
 到 [Releases](https://github.com/wuya51/netwatch/releases) 下载安装包：
 
-- **`Netwatch-Setup-1.1.7.exe`**（推荐）：一键安装，自动配置 VC++ 运行库与 Npcap 抓包驱动，创建桌面快捷方式和开始菜单项
+- **`Netwatch-Setup-1.1.8.exe`**（推荐）：一键安装，自动配置 VC++ 运行库与 Npcap 抓包驱动，创建桌面快捷方式和开始菜单项
 - `SHA256-Setup.txt`：安装包校验值
 
 Npcap 免费版需在安装过程中弹出的向导里点「安装」，无法完全静默。
